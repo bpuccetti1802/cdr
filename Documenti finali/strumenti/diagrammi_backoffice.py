@@ -212,12 +212,13 @@ def config_campi(dest):
                       'SIPO · Integrazione ANSC — Configurazione · UC 11111000',
                       'Ruolo: Amministratore')
     # v3.51: ANSC_CFG_SEZIONE tolta; la sezione resta un dato descrittivo del campo (filtro)
-    y = testata(dr, 26, 62, 'Campi, allegati e formule dell’UC',
+    y = testata(dr, 26, 62, 'Campi, allegati e soggetti dell’UC',
                 'tre schede per un solo UC: i campi dicono come ogni dato è noto in SIPO e '
-                'se va inviato, gli allegati quali documenti servono, le '
-                'formule quali diciture sono previste.')
+                'se va inviato, gli allegati quali documenti servono, i '
+                'soggetti chi dichiara, compare e firma.')
     for i, (testo, attiva) in enumerate([('Campi (199)', True), ('Allegati (5)', False),
-                                         ('Formule (8)', False)]):
+                                         ('Soggetti (6)', False)]):
+        # v3.66: le formule non hanno una tabella negli script (OP-51): scheda tolta
         x = 26 + i * 150
         colore = BLU if attiva else BORDO
         dr.rounded_rectangle([x, y, x + 140, y + 32], radius=6, outline=colore,

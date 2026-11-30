@@ -54,11 +54,11 @@ PASSI = [
      'ANSC_CFG_CAMPO\nALLEGATI_USECASE · V_ANSC_DIZ_VALIDO',
      'esito a video; COD_FASE = PREVALIDATO', 'PREVERIFICA', 'giallo'),
     ('C', '7', 'Anteprima: numero comunale', 'stacco dalla serie dell’anno; il modello evento '
-     'lo porta', 'be-numeratore-comunale\nPOST /richiesta',
-     'DATI_ATTO_ESTERNO (il numero e la sua sorte)\nANSC_STATO_ATTO.NUMERO_ATTO', '', 'blu'),
+     'lo porta', 'be-ansc-numerazione-comunale\nPOST /api/v1/numeratore (stacco diretto)',
+     'ANSC_STATO_ATTO.NUMERO_ATTO\nlo stacco diretto non scrive DATI_ATTO_ESTERNO (OP-106)', '', 'blu'),
     ('C', '8', 'Anteprima: il modello evento', 'un solo adattatore, guidato dalla '
-     'configurazione', 'ANSC_CFG_CAMPO\nANSC_CFG_FORMULA · dizionari',
-     'ANSC_STATO_ATTO.TXT_EVENTO\n(il modello evento in redazione,\naggiornato a ogni salvataggio)',
+     'configurazione', 'ANSC_CFG_CAMPO\ndizionari (transcodifiche)',
+     'ANSC_PAYLOAD.TXT_PAYLOAD\n(il modello evento in redazione,\naggiornato a ogni salvataggio)',
      'PAYLOAD', 'blu'),
     ('C', '9', 'Anteprima del testo', 'R010 — facoltativa, prima della validazione',
      'il modello evento', 'nulla: è una lettura', 'ANTEPRIMA', 'giallo'),
@@ -148,8 +148,8 @@ def flusso(dest):
         'Dopo la firma dell’USC l’atto non è più modificabile in SIPO, nemmeno nello stesso '
         'giorno: la correzione passa per gli istituti di ANSC (annotazione, rettifica, '
         'annullamento), non per la maschera.',
-        'Dal passo 2 ogni salvataggio aggiorna ANSC_STATO_ATTO con il modello evento e la pagina '
-        'raggiunta: la redazione si sospende e si riprende dal punto in cui era.',
+        'Dal passo 2 ogni salvataggio aggiorna ANSC_STATO_ATTO con la pagina raggiunta e ANSC_PAYLOAD '
+        'con il modello evento: la redazione si sospende e si riprende dal punto in cui era.',
     ]):
         for j, rg in enumerate(G.avvolgi(dr, t, G.fnt(G.F_REG, 16), 1480)):
             dr.text((x0 + 20, y + 34 + i * 60 + j * 22), ('· ' if j == 0 else '   ') + rg,

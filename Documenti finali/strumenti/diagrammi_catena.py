@@ -42,7 +42,7 @@ DECODIFICHE = ('Le decodifiche di ANSC', 'i valori ammessi, e fra esse il catalo
 # i due canali: (x1, x2, colore, titolo, sottotitolo)
 CANALI = [
     (60, 1262, '#d9a441', 'CANALE 1 · I FOGLI EXCEL',
-     'il Comune prepara i tracciati, il back-office li importa: le righe nascono «proposte»'),
+     'il Comune prepara i tracciati, il back-office li importa, l’operatore conferma'),
     (1300, 1720, '#7b5aa6', 'CANALE 2 · R901',
      'comando di allineamento, su richiesta'),
 ]
@@ -55,11 +55,11 @@ CONF = [
      'gli UC con codice motore;\ntipo atto, priorità, logica', 'verde'),
     # v3.53: TIPO_LOGICHE_DI_SCELTA e LOGICHE_DI_SCELTA deprecate: la logica è un codice
     # v3.51: ANSC_CFG_SEZIONE tolta; al suo posto le interrogazioni degli UC
-    ('ANSC_TEMPLATE', 'scritta dal Comune', 'le interrogazioni\nassociate agli UC', 'verde'),
+    ('ANSC_CFG_TEMPLATE', 'scritta dal Comune', 'le interrogazioni\nassociate agli UC', 'verde'),
     ('ANSC_CFG_CAMPO', 'dai fogli',
      'campo ANSC ↔ alias SIPO,\ndecodifica, obbligatorietà', 'verde'),
-    ('ALLEGATI_USECASE\ne ANSC_CFG_FORMULA', 'dai fogli',
-     'documenti e diciture\nrichiesti dall’UC', 'verde'),
+    ('ALLEGATI_USECASE\ne SOGGETTI_USECASE', 'dai fogli',
+     'documenti e soggetti\nprevisti dall’UC', 'verde'),
     ('DOMINIO_DECODIFICA\ne VALORE_DOMINIO', 'da R901',
      'valori ammessi; si leggono\nper chiave: dominio + valore', 'giallo'),
     ('RICONCILIAZ_DIZIONARI', 'scritta dal Comune',
@@ -76,8 +76,8 @@ PASSI = [
      'CONF_TIPO_ATTI\ndà Modello e maschera', 'blu'),
     ('Determinazione\ndell’UC', 'la logica di ciascun UC,\nin ordine di priorità',
      'ANSC_CFG_UC\n(LOGICA_DI_SCELTA)', 'blu'),
-    ('Requisiti dell’UC', 'campi, allegati\ne formule che servono',
-     'ANSC_CFG_CAMPO\nALLEGATI_USECASE · _FORMULA', 'blu'),
+    ('Requisiti dell’UC', 'campi, allegati\ne soggetti che servono',
+     'ANSC_CFG_CAMPO\nALLEGATI_ · SOGGETTI_USECASE', 'blu'),
     ('Prevalidazione\nlocale', 'mancanze segnalate prima\ndi consumare un idAnsc',
      'RF-9 · nessuna chiamata\nad ANSC', 'blu'),
     ('Costruzione\ndel payload', 'ogni campo nel suo percorso,\ncon la transcodifica '
@@ -154,7 +154,7 @@ def figura(dest):
 
     # ---------------- 2 · la configurazione
     banda(dr, 40, 376, W - 40, 700, '#d9a441',
-          '2 · LA CONFIGURAZIONE — la baseline versionata, in ANSC_USR', GIALLO)
+          '2 · LA CONFIGURAZIONE — le tabelle del Comune, in MATR_USR', GIALLO)
     centri_conf = []
     for i, (t, f, n, col) in enumerate(CONF):
         x = 60 + i * (C_LARG + C_GAP)
@@ -168,13 +168,13 @@ def figura(dest):
 
     y = 580
     dr.text((60, y), 'La configurazione la decidono i funzionari: l’importazione prepara le '
-                     'righe in stato «proposto», l’operatore le esamina, conferma o corregge.',
+                     'righe, l’operatore le esamina, conferma o corregge.',
             font=fnt(F_BLD, 16), fill=GIALLO)
     for i, t in enumerate([
-        'Ogni riga dichiara la propria origine — proposto · confermato · modificato · '
-        'inserito — e la reimportazione riscrive SOLO le righe che nessuno ha ancora guardato.',
-        'La baseline (ANSC_CFG_VERSIONE) tiene insieme le tabelle decise dal Comune: si '
-        'attivano e si storicizzano in blocco, mai una per volta.',
+        'Negli script le righe non dichiarano la propria origine (OP-65) e le formule non hanno '
+        'una tabella (OP-51).',
+        'La baseline (ANSC_CFG_VERSIONE) è richiamata da ANSC_CFG_UC, ALLEGATI_ e SOGGETTI_USECASE, '
+        'RICONCILIAZ_DIZIONARI; non da ANSC_CFG_CAMPO e ANSC_CFG_TEMPLATE (OP-103).',
     ]):
         dr.text((60, y + 26 + i * 24), t, font=fnt(F_ITA, 16), fill=MUTED)
     dr.text((60, y + 76), 'ATTENZIONE: i file del repository non sono un canale, sono il '
