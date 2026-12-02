@@ -1,0 +1,47 @@
+=CERCA.VERT(H365;[Nascita_ANSC_Digitalia_20260908.xlsx]Sintesi!$A$2:$B$207;2;FALSO)
+
+Rappresentano tutte la stessa cosa:
+COD_UC_ANSC
+ID_USECASE
+CD_USECASE
+Uniformare i nomi dei campi nelle varie tabelle
+
+
+
+ALLEGATI_USECASE
+----------------
+L'ID_VERSIONE non serve 
+DS_ALLEGATO va tolta da qui (se utilizzano il sw di Milano funziona - Dominio 09)
+CD_LOGICA non serve perchè viene fatta la scelta a livello di querona
+
+rimuovere commento tipo configurazione
+
+
+SOGGETTI_USECASE
+----------------
+Non serve più l'id_versione perchè depotenziato
+
+
+
+ANSC_CFG_VERSIONE
+-----------------
+Potrebbe non essere più necessaria. Lasciare l'ID_VERSIONE_ANSC come chiave (è il codice che viene comunicato ad ANSC - stringa).
+
+
+Aggiungere DDL della tabella NUMERATORE_COMUNALE
+
+
+FORZATURA_VALIDAZIONE
+---------------------
+ID_EVENTO diventa ID_ATTO_SIPO
+
+
+ANSC_LOG_AUDIT
+--------------
+ID_STATO_ATTO diventa ID_ATTO_SIPO
+
+
+Altri appunti
+-------------
+(Nel FE la DESCRIZIONE_UC NON LA METTIAMO ADESSO)
+

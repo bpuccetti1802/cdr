@@ -1,0 +1,30 @@
+"ID_UC_CFG","COD_UC_ANSC","ID_TIPO_EVENTO","DESCRIZIONE","ID_TIPO_DOCUMENTO","ID_MODELLO_ATTO","ID_CONF_TIPO_ATTO","STATO","MASCHERA_UI","SERIE","NUM_PRIORITA","ID_DOMINIO","COD_LOGICA_DI_SCELTA","ID_VERSIONE","DATA_INIZIO_VALIDITA","DATA_FINE_VALIDITA","DATA_INS","DATA_UPD","UTENTE_INS","UTENTE_UPD"
+44,"2101",DECESSI,MORTE IN ABITAZIONE A ROMA,"1","1",301,,redirect:attoMorteTipo01,"1",1,1,,1,2026-10-31 16:48:19.000,9999-12-31 00:00:00.000,2026-10-31 16:48:19.929,2026-10-31 16:48:19.929,SYSTEM,
+1,"2101","2",MORTE IN ABITAZIONE A ROMA,Dichiarazione,"1",301,,redirect:attoMorteTipo01,"1",1,1,,1,2026-10-19 15:09:20.000,9999-12-31 00:00:00.000,2026-10-19 15:09:20.792,2026-10-19 15:09:20.792,,
+2,"2102","2",MORTE IN STRUTTURA SANITARIA A ROMA,Dichiarazione,"3",303,,redirect:attoMorteTipo02,"2B",1,1,,1,2026-10-19 15:09:20.000,9999-12-31 00:00:00.000,2026-10-19 15:09:20.874,2026-10-19 15:09:20.874,,
+3,"2103","2",MORTE CON AVVISO DI AUTORITA' GIUDIZIARIA A ROMA,Dichiarazione,"4",304,,redirect:attoMorteTipo03,"2B",1,1,,1,2026-10-19 15:09:21.000,9999-12-31 00:00:00.000,2026-10-19 15:09:21.034,2026-10-19 15:09:21.034,,
+4,"2104","2",MORTE DI PERSONA SCONOSCIUTA O PARTI DI CADAVERE,Dichiarazione,"5",305,,redirect:attoMorteTipo04,"2B",100,1,,1,2026-10-19 15:09:21.000,9999-12-31 00:00:00.000,2026-10-19 15:09:21.114,2026-10-19 15:09:21.114,,
+5,"2215","2",MORTE PRESUNTA,Trascrizione,"10",310,,redirect:attoMorteTipo05,"2B",100,1,,1,2026-10-19 15:09:21.000,9999-12-31 00:00:00.000,2026-10-19 15:09:21.194,2026-10-19 15:09:21.194,,
+6,"2211","2",MORTE AVVENUTA IN VIAGGIO,Dichiarazione,"11",311,,redirect:attoMorteTipo12,"2C",100,1,,1,2026-10-19 15:18:07.000,9999-12-31 00:00:00.000,2026-10-19 15:18:07.906,2026-10-19 15:18:07.906,,
+7,"2222","2",MORTE ALL'ESTERO DA PUBBLICA AUTORITA',Trascrizione,"6",312,,redirect:attoMorteTipo10,"2C",100,1,,1,2026-10-19 15:18:34.000,9999-12-31 00:00:00.000,2026-10-19 15:18:34.916,2026-10-19 15:18:34.916,,
+10,"11111100","1",Dichiarazione entro i 10 giorni - resa dal padre - bambino nato morto,Dichiarazione,"30",1515,,"redirect:attoNascitaTipo01 (un    
+figlio), redirect:attoNascitaTipo03 (gemelli)","1A",2,1,NASC_MORTO,1,2026-10-19 15:33:04.000,9999-12-31 00:00:00.000,2026-10-19 15:33:04.349,2026-10-19 15:33:04.349,,
+11,"11111200","1","Dichiarazione nei termini di filiazione nel matrimonio resa dal padre all'USC di bimbo nato vivo ma morto prima della denuncia di  
+nascita",Dichiarazione,"30",1515,,"redirect:attoNascitaTipo01 (un figlio), redirect:attoNascitaTipo03 (gemelli)","1A",3,1,NASC_VIMO,1,2026-10-19 15:33:11.000,9999-12-31 00:00:00.000,2026-10-19 15:33:11.196,2026-10-19 15:33:11.196,,
+12,"1314","1",Trascrizione atto di nascita resa alla direzione sanitaria,Trascrizione,"1",1573,,redirect:attoNascitaTipo01,B,1,1,,1,2026-10-19 15:33:37.000,9999-12-31 00:00:00.000,2026-10-19 15:33:37.153,2026-10-19 15:33:37.153,,
+13,"1314","1",Trascrizione atto di nascita resa alla direzione sanitaria,Trascrizione,"4",1592,,redirect:attoNascitaTipo01,B,2,1,,1,2026-10-19 15:33:41.000,9999-12-31 00:00:00.000,2026-10-19 15:33:41.839,2026-10-19 15:33:41.839,,
+14,"1314","1",Trascrizione atto di nascita resa alla direzione sanitaria,Trascrizione,"6",1593,,redirect:attoNascitaTipo01,B,3,1,,1,2026-10-19 15:33:46.000,9999-12-31 00:00:00.000,2026-10-19 15:33:46.957,2026-10-19 15:33:46.957,,
+15,"1314","1",Trascrizione atto di nascita resa alla direzione sanitaria,Trascrizione,"27",1599,,redirect:attoNascitaTipo01,B,4,1,,1,2026-10-19 15:33:51.000,9999-12-31 00:00:00.000,2026-10-19 15:33:51.276,2026-10-19 15:33:51.276,,
+16,"1314","1",Trascrizione atto di nascita resa alla direzione sanitaria,Trascrizione,"5",1600,,redirect:attoNascitaTipo02,B,5,1,,1,2026-10-19 15:34:26.000,9999-12-31 00:00:00.000,2026-10-19 15:34:26.606,2026-10-19 15:34:26.606,,
+17,"1312","1",Trascrizione estero chiesta da un privato,Trascrizione,"28",1640,,redirect:attoNascitaTipo08,"2B",1,1,,1,2026-10-19 15:34:35.000,9999-12-31 00:00:00.000,2026-10-19 15:34:35.162,2026-10-19 15:34:35.162,,
+18,"1311","1",Trascrizione estero chiesta da una pubblica autorità,Trascrizione,"29",1647,,redirect:attoNascitaTipo08,"2B",1,1,,1,2026-10-19 15:34:40.000,9999-12-31 00:00:00.000,2026-10-19 15:34:40.008,2026-10-19 15:34:40.008,,
+19,"321311","3",RELIGIOSO A ROMA PER ART. 13,Trascrizione,"05",112,,redirect:creazioneAtto2Parte2,"1",1,1,,1,2026-10-19 15:34:47.000,9999-12-31 00:00:00.000,2026-10-19 15:34:47.410,2026-10-19 15:34:47.410,,
+20,"321311","3",RELIGIOSO A ROMA _RITO_CATTOLICO,Trascrizione,"01",12,,redirect:creazioneAtto2Parte2,"1",2,1,MATR_CAT,1,2026-10-19 15:34:53.000,9999-12-31 00:00:00.000,2026-10-19 15:34:53.225,2026-10-19 15:34:53.225,,
+21,"321411","3",RELIGIOSO A ROMA_RITO_ACATTOLICO,Trascrizione,"01",12,,redirect:creazioneAtto2Parte2,"1",2,1,MATR_ACAT,1,2026-10-19 15:34:57.000,9999-12-31 00:00:00.000,2026-10-19 15:34:57.410,2026-10-19 15:34:57.410,,
+22,"311111","3",Matrimonio con Rito Civile nella casa comunale,Dichiarazione,"3",11,,redirect:creazioneAtto2Parte1,"1",1,1,,1,2026-10-19 15:35:01.000,9999-12-31 00:00:00.000,2026-10-19 15:35:01.777,2026-10-19 15:35:01.777,,
+24,"331000","3","Trascrizione matrimoni dall'estero - richiesta di trascrizione da parte                                                            
+dell'interessato",Trascrizione,"07",120,,,,1,1,ESTERO_CIT,1,2026-10-19 16:39:13.000,9999-12-31 00:00:00.000,2026-10-19 16:39:13.661,2026-10-19 16:39:13.661,,
+25,"332000","3","Trascrizione matrimoni dall'estero - richiesta di trascrizione da parte del                                                        
+Consolato/Ambasciata",Trascrizione,"07",120,,,,2,1,ESTERO_CONS,1,2026-10-19 16:40:20.000,9999-12-31 00:00:00.000,2026-10-19 16:40:20.041,2026-10-19 16:40:20.041,,
+26,"51106","5",Art. 5 e Art. 9 - Giuramento,Dichiarazione,"1",533,,redirect:acquistoCittArt5art9,"8",1,1,,1,2026-10-19 16:40:26.000,9999-12-31 00:00:00.000,2026-10-19 16:40:26.233,2026-10-19 16:40:26.233,,
+27,"51107","5",Art. 5 e Art. 9 - Giuramento,Dichiarazione,"1",533,,redirect:acquistoCittArt5art10,"8",2,1,,1,2026-10-19 16:40:28.000,9999-12-31 00:00:00.000,2026-10-19 16:40:28.520,2026-10-19 16:40:28.520,,
