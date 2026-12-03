@@ -35,8 +35,8 @@ def b(sl, x, y, w, h, col, titolo, righe=(), nota=None, tratteggio=False, forma=
 
 
 def logica(percorso):
-    prs, sl = nuova(10.0, 8.6)
-    testo(sl, 0.3, 0.12, 9.4, 0.32, 'La ricerca degli atti con gli identificativi ANSC',
+    prs, sl = nuova(10.0, 8.8)
+    testo(sl, 0.3, 0.12, 9.4, 0.32, 'Modalità 1 — la ricerca con gli identificativi ANSC',
           15, True, TITOLO, PP_ALIGN.CENTER)
     testo(sl, 0.3, 0.44, 9.4, 0.22, 'L’identificativo si risolve nella chiave che la ricerca di '
           'oggi già usa; l’elenco si costruisce come oggi, con lo stato ANSC in più',
@@ -97,13 +97,14 @@ def logica(percorso):
     testo(sl, 4.92, 6.15, 0.3, 0.16, 'vuoto', 6.5, False, MUTED)
 
     # ── 5 · ANSC
-    cornice(sl, 0.25, 7.1, 9.5, 1.35, 'rosso', 'CONSULTAZIONE DI ANSC (su richiesta, con l’OTP '
+    cornice(sl, 0.25, 7.1, 9.5, 1.55, 'rosso', 'CONSULTAZIONE DI ANSC (su richiesta, con l’OTP '
             'della sessione)', ROSSO)
-    a1 = b(sl, 0.45, 7.42, 4.45, 0.88, 'rosso', 'Concentratore: cercaEventiAnsc',
+    a1 = b(sl, 0.45, 7.42, 4.45, 1.08, 'rosso', 'Concentratore: cercaEventiAnsc',
            ['R005 /consultazione/ansc/evento/sintetico (idAnsc)',
             'R005 /consultazione/ansc/soggetto/sintetico (soggetto)'])
-    a2 = b(sl, 5.1, 7.42, 4.45, 0.88, 'rosso', 'Colonna «In SIPO»',
-           ['ID_ANSC già in ANSC_STATO_ATTO → apri la pratica',
+    a2 = b(sl, 5.1, 7.42, 4.45, 1.08, 'rosso', 'Colonna «In SIPO»',
+           ['in SIPO e in lavorazione → riprendi la lavorazione',
+            'in SIPO e firmato → visualizzazione ANSC, sola lettura',
             'atto di Roma sconosciuto → pagina di recupero',
             'atto di altro comune → sola consultazione'])
     gomito(sl, [(7.3, 6.36), (7.8, 6.36), (7.8, 6.92), (4.6, 6.92), (4.6, 7.42)])
@@ -114,5 +115,69 @@ def logica(percorso):
     return percorso
 
 
+def modalita(percorso):
+    """Le due modalità di ricerca (v0.2 del documento, 03/12/2026)."""
+    prs, sl = nuova(10.0, 6.9)
+    testo(sl, 0.3, 0.12, 9.4, 0.32, 'Le due modalità di ricerca degli atti', 15, True, TITOLO,
+          PP_ALIGN.CENTER)
+    testo(sl, 0.3, 0.44, 9.4, 0.22, 'Le pratiche in lavorazione si riprendono dal punto in cui '
+          'il lavoro si è fermato; gli atti firmati si vedono solo con le funzioni di ANSC',
+          8.5, False, MUTED, PP_ALIGN.CENTER, corsivo=True)
+
+    # ── modalità 1
+    cornice(sl, 0.25, 0.8, 4.65, 5.9, 'verde', 'MODALITÀ 1 · PRATICHE IN LAVORAZIONE', VERDE)
+    testo(sl, 0.45, 1.06, 4.3, 0.18, 'pagine di ricerca dei registri di oggi (Thymeleaf)', 7,
+          False, MUTED, corsivo=True)
+    m1 = b(sl, 0.45, 1.3, 4.25, 0.72, 'bianco', 'Ricerca nella pagina del registro',
+           ['estremi tradizionali, identificativo ANSC dell’atto,',
+            'identificativo del soggetto'])
+    m2 = b(sl, 1.35, 2.2, 2.45, 0.95, 'bianco', 'Che cosa è l’atto?',
+           ['ANSC_STATO_ATTO', 'e R005 con l’idAnsc'], forma=MSO_SHAPE.DIAMOND)
+    freccia(sl, m1, 2, m2, 0)
+    e1 = b(sl, 0.45, 3.45, 1.4, 1.7, 'verde', 'In lavorazione',
+           ['senza idAnsc, 1 · 2 · 4 · 11,', 'attesa web app'],
+           'qualunque fase')
+    e2 = b(sl, 1.98, 3.45, 1.4, 1.7, 'rosso', 'Firmato o chiuso',
+           ['5 · 3 · 9 · 10', '6 · 7 · 8'])
+    e3 = b(sl, 3.51, 3.45, 1.2, 1.7, 'bianco', 'Atto tradizionale', ['cartaceo, senza', 'idAnsc'])
+    freccia(sl, m2, 1, e1, 0)
+    freccia(sl, m2, 2, e2, 0)
+    freccia(sl, m2, 3, e3, 0)
+    r1 = b(sl, 0.45, 5.4, 1.4, 1.1, 'verde', 'RIPRENDI',
+           ['dalla pagina in cui', 'il lavoro si è fermato', '(COD_PAGINA_RIPRESA)'])
+    r2 = b(sl, 1.98, 5.4, 1.4, 1.1, 'rosso', 'VISUALIZZA IN ANSC',
+           ['ogni azione di', 'modifica inibita'])
+    r3 = b(sl, 3.51, 5.4, 1.2, 1.1, 'bianco', 'Come oggi', [])
+    freccia(sl, e1, 2, r1, 0)
+    freccia(sl, e2, 2, r2, 0)
+    freccia(sl, e3, 2, r3, 0)
+
+    # ── modalità 2
+    cornice(sl, 5.1, 0.8, 4.65, 5.9, 'blu', 'MODALITÀ 2 · ATTI FIRMATI IN ANSC', BLU)
+    testo(sl, 5.3, 1.06, 4.3, 0.18, 'pagina nuova dal menu iniziale di SIPO (Angular)', 7,
+          False, MUTED, corsivo=True)
+    n1 = b(sl, 5.3, 1.3, 4.25, 0.72, 'bianco', 'Voce del menu iniziale di SIPO',
+           ['nessuna pagina Thymeleaf, nessun dato letto', 'dalle tabelle delle pratiche'])
+    n2 = b(sl, 5.3, 2.3, 4.25, 0.85, 'blu', 'Ricerca per atto o per soggetto',
+           ['cercaEventiAnsc → R005 evento/sintetico, soggetto/sintetico',
+            'con l’OTP della sessione; filtro sullo stato in SIPO'])
+    n3 = b(sl, 5.3, 3.45, 4.25, 1.7, 'blu', 'Visualizzazione dell’atto — sola lettura',
+           ['leggiEventoAnsc → R005 evento: il modello evento',
+            'dati, intestatari, annotazioni, documento',
+            'nessun pulsante di modifica'],
+           'apribile anche dalla modalità 1, con l’idAnsc')
+    n4 = b(sl, 5.3, 5.4, 4.25, 1.1, 'bianco', 'Gli usi',
+           ['certificazione (rilascio da ANSC)', 'consultazione di atti chiusi'])
+    freccia(sl, n1, 2, n2, 0)
+    freccia(sl, n2, 2, n3, 0)
+    freccia(sl, n3, 2, n4, 0)
+    gomito(sl, [(2.68, 6.5), (2.68, 6.6), (5.0, 6.6), (5.0, 4.3), (5.3, 4.3)],
+           tratteggio=True)
+    os.makedirs(os.path.dirname(percorso), exist_ok=True)
+    prs.save(percorso)
+    return percorso
+
+
 if __name__ == '__main__':
     print(logica(os.path.join(DEST, 'logica_ricerca.pptx')))
+    print(modalita(os.path.join(DEST, 'due_modalita.pptx')))

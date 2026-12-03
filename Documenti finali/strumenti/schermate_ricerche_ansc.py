@@ -239,9 +239,10 @@ def risultati(dest):
     dr.text((W // 2, y + 15), "1", font=f(N_BLD, 14), fill='white', anchor='mm')
     yf = _note(dr, y + 56, [
         (1, "Atto firmato in ANSC: numero tradizionale tra parentesi, identificativo ANSC in "
-            "grassetto (standard del capitolo 5), stato ANSC in verde."),
+            "grassetto, stato ANSC in verde; si apre solo con VISUALIZZA IN ANSC, ogni "
+            "modifica è inibita."),
         (2, "Atto con identificativo ma non ancora firmato: identificativo in corsivo, stato "
-            "ANSC in arancio; Cancella pratica e Riprendi lavorazione seguono lo stato ANSC."),
+            "ANSC in arancio; Riprendi lavorazione riporta al punto in cui il lavoro si è fermato."),
         (3, "Pratica del nuovo percorso non ancora depositata in ANSC: numero provvisorio come "
             "oggi, «non ancora in ANSC» nella colonna dello stato."),
         (4, "Atto tradizionale (cartaceo): la cella resta com’è oggi, lo stato ANSC è un "
@@ -272,7 +273,7 @@ def ansc(dest):
     lw = [240, 110, 330, 130, 150, 170, 202]
     righe = [
         [ID_ANSC, 'Nascita', 'Dichiarazione entro i 10 giorni – resa dal padre', '07/03/2026',
-         'ROMA', '5 · FIRMATO DA USC', 'Sì · apri la pratica'],
+         'ROMA', '5 · FIRMATO DA USC', 'Sì · visualizza in ANSC'],
         ['2026-0004410-87-058091', 'Nascita', 'Dichiarazione resa dalla madre', '02/06/2026',
          'ROMA', '5 · FIRMATO DA USC', 'No · Recupero Atto ANSC'],
         ['2025-0091202-512-015146', 'Matrimonio', 'Celebrazione in casa comunale', '14/09/2025',
@@ -289,7 +290,8 @@ def ansc(dest):
             "del soggetto). La consultazione è una chiamata ad ANSC e chiede l’OTP della "
             "sessione: se manca o è scaduto si apre la finestra del codice."),
         (2, "Atto già in SIPO (riconosciuto da ANSC_STATO_ATTO.ID_ANSC o "
-            "ANAG_USR.ATTO.ID_ATTO_ANSC): si apre la pratica, come da un risultato locale."),
+            "ANAG_USR.ATTO.ID_ATTO_ANSC). Se è firmato, come qui, si apre la visualizzazione in "
+            "sola lettura della modalità 2; se è ancora in lavorazione, si riprende la pratica."),
         (3, "Atto di Roma che SIPO non conosce (formato sulla web app): rinvio alla pagina di "
             "recupero, che lo aggancia o lo acquisisce."),
         (4, "Atto di un altro comune: solo consultazione, nessuna azione in SIPO.")])
