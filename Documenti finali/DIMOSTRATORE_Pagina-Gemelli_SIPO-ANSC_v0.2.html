@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parto plurimo · dimostratore v0.2</title>
+<!--
+  Dimostratore delle pagine dei gemelli (SIPO → ANSC), v0.2 del 12/12/2026.
+  Accompagna PROPOSTA_Pagina-Gemelli_SIPO-ANSC_v0.9.pptx e ANALISI_Nascite-Gemellari_SIPO-ANSC_v1.3.docx.
+  Sostituisce la v0.1 (proposta v0.4, a modali).
+
+  Due pagine:
+  - «Riepilogo Atto - Dichiarazione Nascita Figli Gemelli»: Dati Atto in testa, CONFERMA della divisione
+    (divisione, numeri comunali, prenotazione) e poi un pannello per nato (accordion) con documenti e firmatari;
+  - «Parto plurimo»: una card per gemello con le chip e, a destra, la pagina di SIPO del passo di turno
+    (caso omogeneo: Anteprima Atto, Firme dei dichiaranti, Attestazione di conformità, Firma dell'Ufficiale;
+    caso eterogeneo: Dati per la WebApp, Recupero da ANSC).
+
+  Il riquadro «Come si aggiornano le card» mostra, accanto alla pagina, tre cose che nella realtà non si vedono:
+  le tabelle dell'integrazione (scritte solo dal concentratore), che cosa ha letto la pagina, lo stato in ANSC.
+  Le chiamate sono SIMULATE e annotate nel registro; i nomi dei servizi sono quelli dei contratti ANSC (R001,
+  R005, R006, R007, R009, R010, R011, R012) e dei servizi di SIPO. Un solo file, nessuna dipendenza, dati fittizi.
+  La barra gialla «Dimostratore» non fa parte della pagina: sceglie il caso, gli esiti e gli eventi esterni.
+-->
+<style>
+:root{
+  --rosso:#8c0029; --rosso-f:#f6e6eb; --ink:#222; --muted:#666; --grigio:#b0b0b0; --grigio-f:#f2f2f2;
+  --verde:#3f8f5f; --verde-f:#e3f3e8; --blu:#2f5f9f; --blu-f:#e4edf8; --giallo:#b58900; --giallo-f:#fff6d5;
+  --evid:#fff176; --bordo:#d9d9d9;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#ececec;color:var(--ink);font:13px/1.4 "Arial Narrow",Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}
+.barra-sipo{background:var(--rosso);color:#fff;display:flex;align-items:center;gap:18px;padding:7px 16px;flex-wrap:wrap}
+.barra-sipo b{font-size:16px;letter-spacing:1px}
+.barra-sipo .menu span{margin-right:14px;opacity:.9}
+.barra-sipo .sp{flex:1}
+.otp{border-radius:12px;padding:2px 10px;font-weight:bold;font-size:12px;background:var(--verde-f);color:var(--verde);border:1px solid var(--verde)}
+.demo{background:#fffbe6;border:2px dashed var(--giallo);margin:10px 16px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.demo .tit{font-weight:bold;color:var(--giallo)}
+.demo label{display:flex;gap:6px;align-items:center}
+.demo .ev{border:1px solid var(--giallo);background:#fff;color:#7a5c00;border-radius:4px;padding:3px 8px;cursor:pointer;font-weight:bold;font-size:12px}
+.demo .ev:disabled{opacity:.45;cursor:not-allowed}
+main{margin:0 16px 16px}
+.titpag{background:#fff;border-bottom:3px solid var(--rosso);padding:8px 12px;font-size:17px;font-weight:bold;color:var(--rosso);display:flex;justify-content:space-between;align-items:center}
+.titpag small{color:var(--muted);font-weight:normal;font-size:12px}
+.blocco{background:#fff;border:1px solid var(--grigio);padding:10px 12px;margin-top:10px}
+.blocco h3{margin:0 0 6px;font-size:14px;color:var(--rosso);border-bottom:2px solid var(--rosso-f);padding-bottom:3px}
+.kv{display:grid;grid-template-columns:140px 1fr 140px 1fr;gap:3px 10px;font-size:12px}
+.kv span:nth-child(odd){font-weight:bold}
+.kv span:nth-child(even){color:var(--muted)}
+.btn{border-radius:4px;border:1px solid var(--rosso);background:#fff;color:var(--rosso);font-weight:bold;padding:5px 12px;cursor:pointer;font-size:12px;text-transform:uppercase}
+.btn.prim{background:var(--rosso);color:#fff}
+.btn:disabled{background:var(--grigio-f);border-color:var(--grigio);color:var(--grigio);cursor:not-allowed}
+.btn.picc{padding:2px 8px;font-size:11px}
+.avviso{margin-top:10px;padding:8px 12px;border:1px solid;border-radius:5px}
+.avviso.rosso{background:var(--rosso-f);border-color:var(--rosso);color:var(--rosso)}
+.avviso.giallo{background:var(--giallo-f);border-color:var(--giallo);color:#6b5100}
+.avviso.verde{background:var(--verde-f);border-color:var(--verde);color:var(--verde)}
+.avviso.blu{background:var(--blu-f);border-color:var(--blu);color:var(--blu)}
+.piedepag{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:12px;flex-wrap:wrap}
+.piedepag .manca{flex:1;min-width:240px}
+/* accordion */
+.acc{border:1px solid var(--grigio);border-radius:6px;margin:6px 0;background:#fff;overflow:hidden}
+.acc>.int{display:flex;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;background:#fafafa}
+.acc.off>.int{cursor:not-allowed;color:var(--grigio);background:var(--grigio-f)}
+.acc.aperto>.int{background:var(--rosso-f);border-bottom:1px solid var(--grigio)}
+.acc .frec{width:14px;color:var(--rosso);font-weight:bold}
+.acc .nome{font-weight:bold;min-width:220px}
+.acc .numero{font-size:20px;font-weight:bold;color:var(--rosso);min-width:70px;text-align:right}
+.acc .sp{flex:1}
+.acc .corpo{padding:10px 12px;display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+@media (max-width:1000px){.acc .corpo{grid-template-columns:1fr}}
+.pill{border-radius:10px;padding:1px 9px;font-size:11px;font-weight:bold;border:1px solid;white-space:nowrap}
+.p-verde{color:var(--verde);background:var(--verde-f);border-color:var(--verde)}
+.p-giallo{color:#7a5c00;background:var(--giallo-f);border-color:var(--giallo)}
+.p-grigio{color:var(--muted);background:var(--grigio-f);border-color:var(--grigio)}
+.p-blu{color:var(--blu);background:var(--blu-f);border-color:var(--blu)}
+.p-rosso{color:var(--rosso);background:var(--rosso-f);border-color:var(--rosso)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{background:var(--rosso);color:#fff;text-align:left;padding:4px 6px;font-weight:bold}
+td{padding:4px 6px;border-bottom:1px solid #eee;vertical-align:top}
+tr:nth-child(even) td{background:#fafafa}
+.firm label{display:flex;gap:8px;align-items:center;padding:3px 0}
+/* parto plurimo */
+.testata{background:#fff;border:1px solid var(--grigio);padding:10px 12px;margin-top:10px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px 20px;align-items:center}
+.testata h2{margin:0 0 4px;font-size:15px;color:var(--rosso)}
+.ucbox{border:2px solid var(--rosso);border-radius:8px;padding:6px 10px;text-align:center}
+.ucbox b{display:block;font-size:22px;color:var(--rosso)}
+.ucbox small{color:var(--muted)}
+.cmd{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.griglia{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:12px;margin-top:10px}
+@media (max-width:1050px){.griglia,.testata{grid-template-columns:1fr}.cmd{justify-content:flex-start}}
+.card{background:#fff;border:1px solid var(--grigio);border-radius:8px;padding:7px 10px;margin-bottom:8px;cursor:pointer}
+.card.sel{border:2px solid var(--rosso);background:#fffafb}
+.card .r1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card .r1 b{font-size:14px}
+.card .num{font-size:24px;font-weight:bold;color:var(--rosso);line-height:1}
+.card .dati{color:var(--muted);font-size:12px}
+.ida{font-family:"Courier New",monospace;font-size:11px}
+.ida mark{background:var(--evid);font-weight:bold}
+.chips{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.chip{border-radius:11px;border:1px solid var(--grigio);color:var(--grigio);font-size:11px;font-weight:bold;padding:2px 8px;white-space:nowrap}
+.chip.ok{border-color:var(--verde);color:var(--verde);background:var(--verde-f)}
+.chip.turno{border-color:var(--rosso);color:#fff;background:var(--rosso)}
+.chip.ko{border-color:var(--rosso);color:var(--rosso);background:var(--rosso-f)}
+.chip.ko::before{content:"✕ "}
+.chip.nonserve{border-style:dashed;font-style:italic;font-weight:normal}
+.card .nota{font-size:11px;color:var(--muted);margin-top:4px;font-style:italic}
+.card .nota.err{color:var(--rosso);font-style:normal;font-weight:bold}
+.destra{background:#fff;border:1px solid var(--grigio);min-height:520px;display:flex;flex-direction:column}
+.destra .tit{background:var(--rosso);color:#fff;padding:7px 12px;font-weight:bold;font-size:15px;display:flex;justify-content:space-between}
+.destra .tit small{font-weight:normal;opacity:.9}
+.destra .cont{padding:10px 12px;flex:1}
+.destra .piede{border-top:1px solid var(--bordo);padding:8px 12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center}
+.destra .piede .nota{flex:1;font-size:11px;color:var(--muted);font-style:italic}
+.destra h4{color:var(--rosso);margin:10px 0 5px;font-size:13px;border-bottom:2px solid var(--rosso-f)}
+.anteprima{border:1px solid var(--grigio);padding:14px;font-family:Georgia,serif;font-size:12.5px;white-space:pre-wrap;position:relative;background:#fff;max-height:300px;overflow:auto}
+.anteprima::after{content:"ANTEPRIMA";position:absolute;top:40%;left:15%;font-size:50px;color:rgba(140,0,41,.09);transform:rotate(-20deg);pointer-events:none;font-family:Arial}
+.cred{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px}
+.cred label{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}
+.cred input{padding:3px 6px;border:1px solid #bbb}
+.dich{border:1px solid var(--grigio);border-radius:5px;padding:7px 10px;margin:6px 0;background:#fbfbfb}
+.dich .r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.campo{display:grid;grid-template-columns:190px 1fr 28px;gap:6px;align-items:center;margin:3px 0}
+.campo label{color:var(--muted);font-size:11px}
+.campo .val{border:1px solid #ddd;background:#fafafa;padding:3px 6px;min-height:22px;font-size:12px}
+.copia{border:1px solid var(--rosso);background:#fff;color:var(--rosso);border-radius:3px;cursor:pointer;height:22px}
+.controlli td:first-child{width:22px;text-align:center;font-weight:bold}
+/* riquadro di spiegazione */
+.come{background:#fff;border:2px solid var(--blu);margin-top:14px;padding:8px 12px}
+.come>summary{cursor:pointer;font-weight:bold;color:var(--blu);font-size:14px}
+.come .tre{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px;margin-top:8px}
+@media (max-width:1100px){.come .tre{grid-template-columns:1fr}}
+.come h5{margin:4px 0;color:var(--blu);font-size:12px}
+.come th{background:var(--blu)}
+.come td.nuovo{background:var(--evid)!important;transition:background 2s}
+.vecchia{color:var(--rosso);font-weight:bold}
+.log td:first-child{white-space:nowrap;color:var(--muted)}
+.log .dir{white-space:nowrap;font-weight:bold}
+.t-pagina .dir{color:var(--ink)} .t-ansc .dir{color:var(--rosso)} .t-scrive .dir{color:var(--blu)}
+.t-esterno .dir{color:#7a5c00} .t-esterno td{background:var(--giallo-f)!important}
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:60px 12px;z-index:10}
+.modale{background:#fff;width:min(560px,100%);border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.modale header{background:var(--rosso);color:#fff;padding:9px 14px;font-weight:bold;font-size:15px}
+.modale .contenuto{padding:12px 14px}
+.modale footer{border-top:1px solid var(--bordo);padding:9px 14px;display:flex;gap:8px;justify-content:flex-end}
+.toast{position:fixed;bottom:16px;right:16px;background:#333;color:#fff;padding:8px 14px;border-radius:4px;z-index:20;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.occupato{cursor:progress}
+</style>
+</head>
+<body>
+<div class="barra-sipo"><b>SIPO</b><span class="menu"><span>Municipi</span><span>Stato Civile</span><span>Anagrafe</span><span>Elettorale</span></span>
+  <span class="sp"></span><span class="otp">OTP ANSC valido · 3 h 12 min</span><span>COGNOME NOME</span><span>ESCI</span></div>
+<div class="demo" id="demo"></div>
+<main id="pagina"></main>
+<div id="velo"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ═══════════════════════════ utilità ═══════════════════════════ */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const attendi = ms=>new Promise(r=>setTimeout(r,ms));
+const ora = ()=>new Date().toTimeString().slice(0,8);
+let tT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('on'),2200); }
+function copia(testo, cosa){
+  const ok=()=>toast('Copiato: '+(cosa||'valore'));
+  const vecchia=()=>{ const a=document.createElement('textarea'); a.value=testo; document.body.appendChild(a); a.select();
+    try{document.execCommand('copy'); ok();}catch(e){toast('Copia non riuscita');} a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(testo).then(ok, vecchia); else vecchia();
+}
+let orologio = Date.UTC(2026,11,12,10,40,0);
+function nuovoTs(){ orologio += 700 + Math.floor(Math.random()*3000); const d=new Date(orologio);
+  return `12/12/2026 ${d.toISOString().slice(11,19)},${String(d.getUTCMilliseconds()).padStart(3,'0')}`; }
+const copiaProf = o=>JSON.parse(JSON.stringify(o));
+
+/* ═══════════════════════════ dati fittizi ═══════════════════════════ */
+const ISTAT='058091';
+const ANSC_11={0:'BOZZA APPLICATIVA',1:'BOZZA',2:'CONFERMATO',3:'ANNULLATO',4:'FIRMATO DAL DICHIARANTE',
+  5:'FIRMATO DA USC',9:'CANCELLATO',11:'FIRMATO PER CONFORMITA'};
+const FASE={1:'PRENOTATO',2:'VALIDATO',4:'FIRMATO_DICHIARANTE',11:'FIRMATO_CONFORMITA',5:'FIRMATO',9:'CANCELLATO'};
+const TIP={1:'1 · nato vivo',2:'2 · nato morto',3:'3 · nato vivo poi deceduto'};
+function nati(caso){
+  const nomi=[['M','LUCA'],['F','GIULIA'],['F','SARA']];
+  const tip = caso===1 ? [1,1,1] : [1,2,3];
+  const ucSpec = caso===1 ? ['11111000','11111000','11111000'] : ['11111000','11111100','11111200'];
+  const dich = [['Padre'],['Padre','Madre'],['Padre']];
+  return nomi.map((x,i)=>{
+    const num=String((caso===1?13617:13640)+i), prog=String((caso===1?10527618:10531102)+i);
+    return {pos:i+1, idAtto:905101+i, sesso:x[0], nome:'COGNOME '+x[1], tip:tip[i], ucSpec:ucSpec[i],
+      ucStore: caso===1?'11111000':'11999999', num, ida:`2026-${prog}-${num}-${ISTAT}`, ora:['10.41','10.43','10.46'][i],
+      dichDefault: dich[i]};
+  });
+}
+function richiesti(n){
+  const d=[{tipo:'Attestazione di nascita',pres:'O'}];
+  if (n.tip!==1) d.push({tipo:'Certificato medico',pres:'O'});
+  d.push({tipo:'Documento d’identità del dichiarante',pres:'F'});
+  return d;
+}
+const nato = pos=>N[pos-1];
+const perId = id=>N.find(n=>n.idAtto===id);
+const segnaIda = s=>{ const p=s.split('-'); return `${p[0]}-${p[1]}-<mark>${p[2]}</mark>-${p[3]}`; };
+
+/* ═══════════════════════════ stato ═══════════════════════════
+   DB     = le tabelle (lato server): ANSC_STATO_ATTO, FIRMATARI, ALLEGATO, MATR_USR.ATTO.ID_STATO_PRATICA
+   ANSC   = lo stato degli atti in ANSC (simulato)
+   V      = ciò che la pagina ha letto (le card)                                                          */
+let N, DB, ANSC, V;
+const S = { caso:1, pagina:'riepilogo', confermata:false, numKo:false, cancellata:false, aperto:null,
+  bozza:{}, sel:null, avviso:null, occupato:false, log:[], nuovi:new Set(),
+  scen:{divisione:'ok', valida:'ok', firmaUsc:'ok', webapp:'coerente'},
+  modo:{}, attGen:{}, incl:{}, rec:{} };
+
+function inizia(caso){
+  S.caso=caso; N=nati(caso);
+  DB={stato:{}, firmatari:{}, allegato:{}, pratica:{}, audit:[]};
+  ANSC={}; V={righe:{}};
+  Object.assign(S,{pagina:'riepilogo', confermata:false, numKo:false, cancellata:false, aperto:null, bozza:{}, sel:null,
+    avviso:null, occupato:false, log:[], nuovi:new Set(), modo:{}, attGen:{}, incl:{}, rec:{}});
+  N.forEach(n=>{ S.bozza[n.idAtto]=new Set(n.dichDefault); });
+  log('pagina','SIPO','apre il Riepilogo Atto','pratica di parto plurimo, non ancora divisa','pagina');
+}
+function log(da,a,op,det,tipo){ S.log.unshift({t:ora(), da, a, op, det, tipo}); }
+
+/* ═══════════════════════════ il concentratore (simulato) ═══════════════════════════
+   Scrive SOLO lui le tabelle dell'integrazione, nella stessa transazione dell'esito di ANSC.          */
+const C = {
+  scrivi(id, campi, fase, chi){
+    const r=DB.stato[id];
+    Object.assign(r, campi);
+    if ('ID_STATO' in campi) r.STATO=ANSC_11[campi.ID_STATO];
+    r.TS_UPD=nuovoTs();
+    Object.keys(campi).concat(['TS_UPD'], 'ID_STATO' in campi?['STATO']:[]).forEach(k=>S.nuovi.add(id+'.'+k));
+    const d=Object.entries(campi).map(([k,v])=>`${k} ${v===null?'NULL':v}`).join(', ');
+    log(chi||'concentratore','Oracle','scrive ANSC_STATO_ATTO + ANSC_LOG_AUDIT', `atto ${id}: ${d} · TS_UPD ${r.TS_UPD} · fase ${fase}`,'scrive');
+    DB.audit.push({id, fase, ts:r.TS_UPD});
+  },
+  tocca(id, cosa, chi){ // FIRMATARI o ALLEGATO cambiati: anche la riga dell'atto prende un TS_UPD nuovo
+    const r=DB.stato[id]; r.TS_UPD=nuovoTs(); S.nuovi.add(id+'.TS_UPD');
+    log(chi||'concentratore','Oracle','scrive '+cosa, `atto ${id} · TS_UPD ${r.TS_UPD}`,'scrive');
+  },
+  chips(r, nDich, nFirme, nDoc, pratica){
+    const v=r.ID_STATO; let L;
+    if (S.caso===1){
+      const val=[2,4,11,5].includes(v), fir=[4,11,5].includes(v), con=[11,5].includes(v), usc=v===5;
+      const dopoFirme = v===4 || (v===2 && nDich===0);
+      L=[{n:'Validato', s: val?'ok':(v<=1?'turno':'attesa')},
+         {n:'Firme dichiaranti', s: nDich===0?(val?'nonserve':'attesa'):(fir?'ok':(v===2?'turno':'attesa'))},
+         {n:'Conformità', s: nDoc===0?(fir||dopoFirme?'nonserve':'attesa'):(con?'ok':(dopoFirme?'turno':'attesa'))},
+         {n:'Firmato USC', s: usc?'ok':((v===11 || (nDoc===0 && dopoFirme))?'turno':'attesa')},
+         {n:'Definito in SIPO', s: pratica===2?'ok':(usc?'turno':'attesa')}];
+    } else {
+      const rec=r.COD_FASE==='RECUPERATO';
+      L=[{n:'Da fare in WebApp', s: rec?'ok':'turno'},
+         {n:'Recuperato da ANSC', s: rec?'ok':(r.ULTIMO_ERRORE?'turno':'attesa')},
+         {n:'Definito in SIPO', s: pratica===2?'ok':(rec?'turno':'attesa')}];
+    }
+    if (v===9) L.forEach(c=>c.s='attesa');
+    if (r.ULTIMO_ERRORE){ const t=[...L].reverse().find(c=>c.s==='turno'); if (t) t.s='ko'; }
+    return L;
+  },
+  riga(id){ // la riga del gemello come la restituisce la lettura del parto (chip già calcolate)
+    const r=DB.stato[id], f=DB.firmatari[id]||[], dich=f.filter(x=>x.TY_SOGGETTO==='DICHIARANTE'), al=DB.allegato[id]||[];
+    const nF=dich.filter(x=>x.CD_STATO_FIRMA==='FIRMATA').length;
+    return copiaProf({...r, ID_STATO_PRATICA:DB.pratica[id], N_DICHIARANTI:dich.length, N_FIRME:nF, N_DOCUMENTI:al.length,
+      FIRMATARI:dich, ALLEGATI:al, CHIP:C.chips(r, dich.length, nF, al.length, DB.pratica[id])});
+  },
+  async r005(id, chi){
+    const a=ANSC[id], r=DB.stato[id], n=perId(id);
+    log(chi||'concentratore','ANSC','R005 /consultazione/ansc/evento', `idAnsc ${n.ida} → stato ${a.stato} ${ANSC_11[a.stato]}`,'ansc');
+    await attendi(120);
+    if (S.caso===2 && r.COD_FASE==='PRENOTATO'){ // caso 2: si registra solo con RECUPERA DA ANSC
+      if (a.stato!==r.ID_STATO) log('concentratore','—','nessuna scrittura', `in ANSC lo stato è ${ANSC_11[a.stato]}: si registra con RECUPERA DA ANSC`,'pagina');
+      return;
+    }
+    if (a.stato!==r.ID_STATO || (r.ULTIMO_ERRORE && a.stato===r.ID_STATO && r._incerto)){
+      const c={ID_STATO:a.stato, COD_FASE:FASE[a.stato]||r.COD_FASE};
+      if (r.ULTIMO_ERRORE) c.ULTIMO_ERRORE=null;
+      delete r._incerto;
+      C.scrivi(id, c, 'RICONCILIAZIONE', chi);
+    }
+  },
+  async leggiParto(conR005){
+    log('pagina','concentratore', 'leggiParto', conR005?'apertura: rilettura di ogni gemello in ANSC':'nessuna chiamata ad ANSC','pagina');
+    if (conR005) for (const n of N) await C.r005(n.idAtto);
+    log('concentratore','Oracle','legge ANSC_SOGGETTO_ATTO ⨝ ANSC_STATO_ATTO ⨝ ATTO','una riga per gemello, ordinata per NUM_PROGRESSIVO_GEMELLO','pagina');
+    await attendi(120);
+    return N.map(n=>C.riga(n.idAtto));
+  },
+  async leggiGemello(id){
+    log('pagina','concentratore','leggiGemello', `atto ${id}`,'pagina');
+    await C.r005(id);
+    return C.riga(id);
+  },
+  async passo(id, nome, tsLetto, fn){
+    log('pagina','concentratore', nome, `atto ${id} · TS_UPD letto ${tsLetto}`,'pagina');
+    await attendi(220);
+    if (DB.stato[id].TS_UPD!==tsLetto){
+      log('concentratore','pagina','«stato cambiato»', `in tabella TS_UPD ${DB.stato[id].TS_UPD}: nessuna chiamata ad ANSC, si restituisce la riga nuova`,'pagina');
+      return {cambiato:true, riga:C.riga(id)};
+    }
+    const e = await fn(DB.stato[id]) || {};
+    log('concentratore','pagina','risposta', `${e.ok?'esito positivo':e.err?'esito negativo':e.warn?'esito da completare':'esito'} + riga aggiornata del gemello (stessa forma della lettura)`,'pagina');
+    return {...e, riga:C.riga(id)};
+  }
+};
+function anscFirme(id){ const a=ANSC[id], k=Object.values(a.firme);
+  if (a.stato===2 && k.length && k.every(x=>x==='firmata') && k.length===DB.firmatari[id].filter(f=>f.TY_SOGGETTO==='DICHIARANTE').length) a.stato=4; }
+
+/* ═══════════════════════════ barra del dimostratore ═══════════════════════════ */
+function demo(){
+  const sel=(id,lab,opz,val)=>`<label>${lab}<select data-scen="${id}">${opz.map(([v,t])=>`<option value="${v}" ${v===val?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  const g = S.sel && S.pagina==='parto' ? perId(S.sel) : null;
+  const ok = g && !S.cancellata && DB.stato[g.idAtto];
+  let h=`<span class="tit">DIMOSTRATORE · non fa parte della pagina</span>
+    <label>Caso <select id="caso"><option value="1" ${S.caso===1?'selected':''}>gemelli in stato omogeneo (stesso UC)</option><option value="2" ${S.caso===2?'selected':''}>gemelli in stato eterogeneo (UC diversi)</option></select></label>
+    <button class="ev" id="riparti">RIPARTI</button>
+    ${sel('divisione','Numeri e prenotazione',[['ok','riescono'],['ko','non riescono']],S.scen.divisione)}`;
+  if (S.caso===1){
+    h+=sel('valida','Esito di VALIDA',[['ok','positivo'],['err','errore bloccante']],S.scen.valida)
+      +sel('firmaUsc','Firma USC',[['ok','esito certo'],['incerto','esito incerto (timeout)']],S.scen.firmaUsc)
+      +`<span>Eventi fuori dalla pagina${g?` · gemello ${g.pos}`:''}:</span>
+        <button class="ev" data-ev="firmaEmail" ${ok?'':'disabled'} title="il dichiarante firma dall’email ricevuta (R012): cambia ANSC, non SIPO">il dichiarante firma dall’email</button>
+        <button class="ev" data-ev="altroOp" ${ok?'':'disabled'} title="un altro operatore fa il passo di turno del gemello da un’altra postazione">un altro operatore fa il passo</button>`;
+  } else {
+    h+=sel('webapp','Atto sulla WebApp',[['coerente','coerente con SIPO'],['incoerente','intestatario diverso']],S.scen.webapp)
+      +`<span>Eventi fuori dalla pagina${g?` · gemello ${g.pos}`:''}:</span>
+        <button class="ev" data-ev="firmaWebapp" ${ok?'':'disabled'}>l’USC firma l’atto sulla WebApp</button>`;
+  }
+  $('#demo').innerHTML=h;
+}
+const EV = {
+  firmaEmail(){ const id=S.sel, a=ANSC[id];
+    const inv=Object.keys(a.firme).filter(k=>a.firme[k]==='inviata');
+    if (!inv.length){ toast('Nessuna richiesta di firma inviata per email su questo gemello'); return; }
+    inv.forEach(k=>a.firme[k]='firmata'); anscFirme(id);
+    log('dichiarante','ANSC','firma dall’email (R012, presa visione)', `${inv.join(', ')} · gemello ${perId(id).pos}: cambia ANSC, nessuna tabella di SIPO`,'esterno');
+    toast('In ANSC la firma c’è; la card la mostrerà alla prossima rilettura (AGGIORNA STATO)');
+  },
+  altroOp(){ const id=S.sel, a=ANSC[id], r=DB.stato[id], chi='altro operatore';
+    if (r.ID_STATO<=1){ a.stato=2; log(chi,'concentratore','VALIDA (R009)', `gemello ${perId(id).pos}, da un’altra postazione`,'esterno'); C.scrivi(id,{ID_STATO:2,COD_FASE:'VALIDATO',ULTIMO_ERRORE:null},'VALIDAZIONE',chi); }
+    else if (r.ID_STATO===2){ DB.firmatari[id].filter(f=>f.TY_SOGGETTO==='DICHIARANTE').forEach(f=>{f.CD_STATO_FIRMA='FIRMATA'; f.TY_FIRMA='R006'; a.firme[f.ruolo]='firmata';}); a.stato=4;
+      log(chi,'concentratore','firme dei dichiaranti (R006)','da un’altra postazione','esterno'); C.scrivi(id,{ID_STATO:4,COD_FASE:'FIRMATO_DICHIARANTE'},'FIRMA_DICHIARANTE',chi); }
+    else if (r.ID_STATO===4){ a.stato=11; log(chi,'concentratore','attestazione di conformità (R007)','da un’altra postazione','esterno'); C.scrivi(id,{ID_STATO:11,COD_FASE:'FIRMATO_CONFORMITA'},'FIRMA_CONFORMITA',chi); }
+    else if (r.ID_STATO===11){ a.stato=5; log(chi,'concentratore','firma dell’USC (R007)','da un’altra postazione','esterno'); C.scrivi(id,{ID_STATO:5,COD_FASE:'FIRMATO'},'FIRMA_USC',chi); }
+    else { toast('Il gemello è già firmato dall’USC'); return; }
+    toast('Le tabelle sono cambiate, la card di questa pagina no: il prossimo pulsante riceverà «stato cambiato»');
+  },
+  firmaWebapp(){ const id=S.sel, a=ANSC[id];
+    if (a.stato===5){ a.intestatarioOk = S.scen.webapp==='coerente';
+      log('USC sulla WebApp','ANSC','corregge l’atto (nota tecnica)', `gemello ${perId(id).pos}${a.intestatarioOk?' · ora coerente con SIPO':' · intestatario diverso'}`,'esterno'); toast('Atto corretto sulla WebApp'); return; }
+    a.stato=5; a.intestatarioOk = S.scen.webapp==='coerente';
+    log('USC sulla WebApp','ANSC','completa e firma l’atto', `gemello ${perId(id).pos} · idAnsc ${perId(id).ida}${a.intestatarioOk?'':' · intestatario diverso da SIPO'}`,'esterno');
+    toast('In ANSC l’atto è firmato; SIPO lo saprà con RECUPERA DA ANSC');
+  }
+};
+
+/* ═══════════════════════════ pagina 1 · Riepilogo Atto ═══════════════════════════ */
+function datiAtto(){
+  return `<div class="blocco"><h3>Dati Atto</h3><div class="kv">
+    <span>Tipo atto</span><span>Dichiarazione di nascita · figli gemelli · Modello 30</span>
+    <span>Numero dei nati</span><span>3</span>
+    <span>Data e ora</span><span>18/11/2026 · 10.41 – 10.46</span><span>Luogo</span><span>Roma · Policlinico</span>
+    <span>Madre</span><span>COGNOME NOME · CF ****************</span><span>Padre</span><span>COGNOME NOME · CF ****************</span>
+    <span>Dichiarante</span><span>il padre</span><span>UC previsto</span><span>${S.caso===1?'11111000 per tutti i nati':'diversi per nato · in ANSC 11999999'}</span>
+  </div></div>`;
+}
+function statoPannello(n){
+  const id=n.idAtto, al=DB.allegato[id]||[], ric=richiesti(n), obb=ric.filter(d=>d.pres==='O');
+  const nObb=obb.filter(d=>al.some(a=>a.tipo===d.tipo)).length;
+  const salv=DB.firmatari[id], b=S.bozza[id];
+  const salvSet=salv?new Set(salv.filter(f=>f.TY_SOGGETTO==='DICHIARANTE').map(f=>f.ruolo)):null;
+  const sporco = !salvSet || salvSet.size!==b.size || [...b].some(x=>!salvSet.has(x));
+  const validato = DB.stato[id] && DB.stato[id].ID_STATO>=2 && DB.stato[id].ID_STATO!==9;
+  return {nObb, tObb:obb.length, firmOk:!sporco, sporco: !!salv && sporco, completo: nObb===obb.length && !sporco, validato};
+}
+function riepilogo(){
+  let h=`<div class="titpag">Riepilogo Atto - Dichiarazione Nascita Figli Gemelli<small>pratica del parto · 3 nati</small></div>`;
+  h+=datiAtto();
+  if (!S.confermata){
+    h+=`<div class="avviso giallo"><b>Attenzione!</b> Se si conferma, la pratica verrà divisa in 3 atti diversi, ciascuno per ogni nato.</div>`;
+  } else if (S.cancellata){
+    h+=`<div class="avviso rosso"><b>Pratica cancellata.</b> Bozze cancellate in ANSC (R011, 9 CANCELLATO), numeri comunali scartati.</div>`;
+  } else if (S.numKo){
+    h+=`<div class="avviso rosso"><b>La pratica è stata divisa, ma i numeri comunali o la prenotazione in ANSC non sono riusciti.</b>
+      I pannelli restano chiusi. <button class="btn prim picc" data-az="recNumeri">RECUPERA NUMERI E PRENOTAZIONE</button></div>`;
+  } else {
+    h+=`<div class="avviso verde"><b>La pratica è stata divisa in 3 atti, uno per ogni nato:</b> n. ${N.map(n=>n.num).join(', ')}. Per ciascun nato servono i documenti obbligatori del suo UC e i firmatari.</div>`;
+  }
+  h+=`<div class="blocco"><h3>Riepilogo per nato</h3>${N.map(pannello).join('')}`;
+  if (!S.confermata) h+=`<div style="margin-top:8px"><button class="btn prim" data-az="conferma">CONFERMA</button></div>`;
+  h+=`</div>`;
+  const manca = S.confermata && !S.numKo && !S.cancellata ? N.map(n=>({n, s:statoPannello(n)})).filter(x=>!x.s.completo) : [];
+  const avanti = S.confermata && !S.numKo && !S.cancellata && !manca.length;
+  h+=`<div class="piedepag"><button class="btn" data-az="indietroMaschera">INDIETRO</button>
+    <div class="manca">${S.confermata && manca.length && !S.numKo && !S.cancellata ? `<div class="avviso giallo" style="margin:0"><b>Per proseguire mancano:</b> ${manca.map(x=>`gemello ${x.n.pos} — ${[x.s.nObb<x.s.tObb?`documenti obbligatori ${x.s.nObb}/${x.s.tObb}`:'', !x.s.firmOk?'firmatari da salvare':''].filter(Boolean).join(', ')}`).join(' · ')}</div>`:''}</div>
+    <button class="btn prim" data-az="avanti" ${avanti?'':'disabled'}>AVANTI</button></div>`;
+  return h;
+}
+function pannello(n){
+  const id=n.idAtto;
+  if (!S.confermata || S.numKo || S.cancellata){
+    return `<div class="acc off"><div class="int"><span class="frec">▸</span><span class="nome">Gemello ${n.pos} · ${n.sesso} · ${n.nome}</span>
+      <span>UC previsto ${n.ucSpec}</span><span>${TIP[n.tip]}</span><span class="sp"></span><span class="pill p-grigio">${S.confermata?'—':'numero comunale dopo la conferma'}</span></div></div>`;
+  }
+  const s=statoPannello(n), aperto=S.aperto===id;
+  const ro = s.validato;
+  let h=`<div class="acc ${aperto?'aperto':''}"><div class="int" data-az="apri" data-id="${id}"><span class="frec">${aperto?'▾':'▸'}</span>
+    <span class="nome">Gemello ${n.pos} · ${n.sesso} · ${n.nome}</span><span class="numero">${n.num}</span>
+    <span>UC ${n.ucSpec}${S.caso===2?' · in ANSC 11999999':''}</span><span>${TIP[n.tip]}</span><span class="sp"></span>
+    ${ro?'<span class="pill p-blu">Validato · sola lettura</span>':''}
+    <span class="pill ${s.nObb===s.tObb?'p-verde':'p-giallo'}">Documenti ${s.nObb}/${s.tObb}</span>
+    <span class="pill ${s.firmOk?'p-verde':'p-giallo'}">${s.firmOk?'Firmatari salvati':'Firmatari da salvare'}</span></div>`;
+  if (aperto){
+    const al=DB.allegato[id]||[];
+    h+=`<div class="corpo"><div><b>Documenti</b> <small style="color:var(--muted)">richiesti dall’UC ${n.ucSpec} (ALLEGATI_USECASE)</small>
+      <table style="margin-top:4px"><tr><th>Documento</th><th>Presenza</th><th>File</th><th></th></tr>
+      ${richiesti(n).map(d=>{ const c=al.find(a=>a.tipo===d.tipo);
+        return `<tr><td>${d.tipo}</td><td>${d.pres==='O'?'obbligatorio':'facoltativo'}</td><td>${c?`${esc(c.file)} <span class="pill ${c.CD_STATO===0?'p-grigio':'p-verde'}">${c.CD_STATO===0?'0 locale':'3 Inserito in ANSC'}</span>`:'—'}</td>
+        <td>${ro?'':c? (c.CD_STATO===0?`<button class="btn picc" data-az="elimina" data-id="${id}" data-t="${d.tipo}">ELIMINA</button>`:''):`<button class="btn picc" data-az="carica" data-id="${id}" data-t="${d.tipo}">CARICA +</button>`}</td></tr>`;}).join('')}
+      </table></div>
+      <div class="firm"><b>Firmatari</b> <small style="color:var(--muted)">proposti da SOGGETTI_USECASE e dalla pratica</small>
+      <label><input type="checkbox" checked disabled> Ufficiale dello Stato Civile</label>
+      ${['Padre','Madre'].map(r=>`<label><input type="checkbox" data-firm="${r}" data-id="${id}" ${S.bozza[id].has(r)?'checked':''} ${ro?'disabled':''}> ${r} · dichiarante · COGNOME NOME</label>`).join('')}
+      <div style="margin-top:6px">${ro?'':`<button class="btn ${s.firmOk?'':'prim'}" data-az="salvaFirm" data-id="${id}" ${s.firmOk?'disabled':''}>SALVA FIRMATARI</button>`}</div>
+      <small style="color:var(--muted)">Il modo di firma (email o carta) si sceglie nella pagina Firme dei dichiaranti.</small></div></div>`;
+  }
+  return h+`</div>`;
+}
+
+/* ═══════════════════════════ pagina 2 · Parto plurimo ═══════════════════════════ */
+function parto(){
+  const righe=N.map(n=>V.righe[n.idAtto]);
+  const a5 = righe.some(r=>r.ID_STATO===5);
+  const daDef = righe.some(r=>r.ID_STATO===5 && r.ID_STATO_PRATICA===1);
+  let h=`<div class="titpag">Parto plurimo<small>Dichiarazione di nascita · figli gemelli · 3 nati</small></div>
+   <section class="testata"><div><h2>Madre COGNOME NOME · Padre COGNOME NOME</h2>
+     <div style="font-size:12px;color:var(--muted)">18/11/2026 · Roma, Policlinico · Modello 30 · pratica divisa in 3 atti</div></div>
+    <div class="ucbox">${S.caso===1?'<small>stesso UC per tutti i nati</small><b>UC 11111000</b>':'<small>UC diversi · atti da formare sulla WebApp</small><b>in ANSC 11999999</b>'}</div>
+    <div class="cmd"><button class="btn" data-az="indietroRiep" ${S.cancellata?'disabled':''}>INDIETRO</button>
+      <button class="btn prim" data-az="definisci" ${daDef&&!S.cancellata?'':'disabled'}>DEFINISCI IN SIPO</button>
+      <button class="btn" data-az="cancella" ${a5||S.cancellata?'disabled':''} title="${a5?'non ammessa: un gemello è firmato dall’USC':''}">CANCELLA PRATICA</button></div></section>`;
+  if (S.cancellata) h+=`<div class="avviso rosso"><b>Pratica cancellata.</b> Bozze cancellate in ANSC (R011, 9 CANCELLATO), numeri comunali scartati (PUT /scarta), pratica cancellata in SIPO.</div>`;
+  h+=`<div class="griglia"><div>${N.map(card).join('')}</div>${destra()}</div>`;
+  return h;
+}
+function card(n){
+  const r=V.righe[n.idAtto];
+  let nota='';
+  if (r.ULTIMO_ERRORE) nota=`<div class="nota err">${esc(r.ULTIMO_ERRORE)}</div>`;
+  else if (S.caso===1 && r.ID_STATO===2 && r.N_DICHIARANTI) nota=`<div class="nota">firme ${r.N_FIRME} di ${r.N_DICHIARANTI}</div>`;
+  else if (S.caso===1 && r.ID_STATO===2) nota=`<div class="nota">nessun dichiarante</div>`;
+  else if (r.ID_STATO_PRATICA===2) nota=`<div class="nota">2 DEFINITO in SIPO</div>`;
+  else if (r.ID_STATO===5) nota=`<div class="nota">firmato in ANSC: da definire in SIPO</div>`;
+  return `<div class="card ${S.sel===n.idAtto?'sel':''}" data-az="card" data-id="${n.idAtto}">
+    <div class="r1"><b>Gemello ${n.pos} · ${n.sesso} · ${n.nome}</b><span class="num">${n.num}</span></div>
+    <div class="dati">${S.caso===1?'UC '+n.ucSpec:'UC '+n.ucSpec+' · in ANSC 11999999'} · ${TIP[n.tip]} · ${r.STATO}</div>
+    <div class="ida">idAnsc ${segnaIda(n.ida)}</div>
+    <div class="chips">${r.CHIP.map(c=>`<span class="chip ${c.s==='attesa'?'':c.s}">${c.n}${c.s==='nonserve'?' · non serve':''}</span>`).join('')}</div>${nota}</div>`;
+}
+function passoDi(r){
+  if (r.ID_STATO===9) return 'cancellato';
+  if (S.caso===2){
+    if (r.ID_STATO_PRATICA===2) return 'definito';
+    return r.COD_FASE==='RECUPERATO' || S.rec[r.ID_ATTO_SIPO] ? 'recupero' : 'webapp';
+  }
+  const t=r.CHIP.find(c=>c.s==='turno'||c.s==='ko');
+  if (!t) return r.ID_STATO_PRATICA===2?'definito':'attesa';
+  return {'Validato':'anteprima','Firme dichiaranti':'firme','Conformità':'conformita','Firmato USC':'usc','Definito in SIPO':'attesa'}[t.n];
+}
+function avvisoDestra(){ return S.avviso?`<div class="avviso ${S.avviso.tipo}" style="margin:0 0 8px">${S.avviso.t}</div>`:''; }
+function cred(id){ return `<h4>Credenziali di firma</h4><div class="cred"><label>Utente<input value="utente.firma"></label>
+  <label>Password<input type="password" value="12345678"></label><label>Codice OTP<input data-otp="${id}" placeholder="6 cifre" inputmode="numeric"></label></div>`; }
+function destra(){
+  const id=S.sel, n=perId(id), r=V.righe[id], p=passoDi(r), occ=S.occupato?'disabled':'';
+  const sub=`Gemello ${n.pos} · n. ${n.num}`;
+  const box=(tit, cont, piede)=>`<section class="destra"><div class="tit">${tit}<small>${sub}</small></div><div class="cont">${avvisoDestra()}${cont}</div><div class="piede">${piede}</div></section>`;
+  if (p==='cancellato') return box('Atto cancellato','<p>L’atto è stato cancellato in ANSC.</p>','');
+  if (p==='anteprima') return box('Anteprima Atto',
+    `<div style="font-size:12px;margin-bottom:6px">UC <b>${n.ucSpec}</b> · documenti dell’atto: ${r.N_DOCUMENTI} (vanno in ANSC con R001 al momento della validazione)</div>
+     <div class="anteprima">${esc(testoAtto(n))}</div>
+     ${r.ULTIMO_ERRORE?`<div class="avviso rosso"><b>Esito di ANSC:</b> ${esc(r.ULTIMO_ERRORE)}</div>`:''}`,
+    `<span class="nota">VALIDA invia il modello evento con il testo composto da SIPO (composizioneCompleta)</span>
+     <button class="btn" data-az="indietroRiep" ${occ}>INDIETRO</button><button class="btn prim" data-az="valida" ${occ}>VALIDA</button>`);
+  if (p==='firme'){
+    const fs=r.FIRMATARI, tutte=r.N_FIRME===r.N_DICHIARANTI, carta=fs.filter(f=>S.modo[id+f.ruolo]==='carta'&&f.CD_STATO_FIRMA!=='FIRMATA');
+    const pill=f=>({DA_FIRMARE:'<span class="pill p-grigio">da firmare</span>',INVIATA:'<span class="pill p-giallo">richiesta inviata · in attesa</span>',FIRMATA:'<span class="pill p-verde">firmata</span>'})[f.CD_STATO_FIRMA];
+    return box('Firme dei dichiaranti',
+      `${fs.map(f=>`<div class="dich"><div class="r"><b>${f.ruolo} · COGNOME NOME</b>${pill(f)}<span style="flex:1"></span>
+        ${f.CD_STATO_FIRMA==='DA_FIRMARE'?`<label><input type="radio" name="m${id}${f.ruolo}" data-modo="${id}|${f.ruolo}|email" ${S.modo[id+f.ruolo]!=='carta'?'checked':''}> firma elettronica (email)</label>
+        <label><input type="radio" name="m${id}${f.ruolo}" data-modo="${id}|${f.ruolo}|carta" ${S.modo[id+f.ruolo]==='carta'?'checked':''}> su carta</label>`:''}</div>
+        ${f.CD_STATO_FIRMA==='DA_FIRMARE' && S.modo[id+f.ruolo]!=='carta'?`<div class="r" style="margin-top:4px"><span>Email</span><input value="${f.ruolo==='Padre'?'p****':'m****'}@****.it" style="width:180px"><button class="btn picc" data-az="email" data-r="${f.ruolo}" ${occ}>INVIA LA RICHIESTA</button></div>`:''}
+        ${f.CD_STATO_FIRMA==='INVIATA'?'<div style="font-size:11px;color:var(--muted);margin-top:3px">Il dichiarante firma dall’email: SIPO lo sa solo rileggendo con AGGIORNA STATO.</div>':''}</div>`).join('')}
+       ${carta.length?`<div class="dich"><b>Firma su carta</b> · ${carta.map(f=>f.ruolo).join(', ')}<div class="r" style="margin-top:4px">
+         <button class="btn picc" data-az="modulo">STAMPA MODULO</button><button class="btn picc prim" data-az="caricaFirmato" ${occ}>CARICA FILE FIRMATO</button>
+         <small style="color:var(--muted)">un solo file per tutti i dichiaranti su carta (R006)</small></div></div>`:''}`,
+      `<span class="nota">CONTINUA si abilita a firme complete</span>
+       <button class="btn" data-az="aggiorna" ${fs.some(f=>f.CD_STATO_FIRMA==='INVIATA')&&!S.occupato?'':'disabled'}>AGGIORNA STATO</button>
+       <button class="btn prim" data-az="continua" ${tutte&&!S.occupato?'':'disabled'}>CONTINUA</button>`);
+  }
+  if (p==='conformita') return box('Attestazione di conformità',
+    `<h4>Documenti da attestare</h4><table><tr><th></th><th>Documento</th><th>Stato</th></tr>
+      ${r.ALLEGATI.map(a=>`<tr><td><input type="checkbox" data-incl="${id}|${a.tipo}" ${S.incl[id+a.tipo]!==false?'checked':''}></td><td>${a.tipo}</td><td>3 Inserito in ANSC</td></tr>`).join('')}</table>
+     <div style="margin-top:6px"><button class="btn picc" data-az="genera" ${occ}>GENERA ATTESTATO</button></div>
+     ${S.attGen[id]?`<div class="anteprima" style="max-height:110px">Attesto che le copie dei documenti sopra elencati sono conformi agli originali…\n(anteprima R010)</div>`:''}
+     ${cred(id)}`,
+    `<span class="nota">FIRMA si abilita dopo GENERA ATTESTATO e con il codice OTP</span>
+     <button class="btn prim" data-az="firmaConf" data-need="${id}" ${S.attGen[id]?'':'disabled'} ${occ}>FIRMA</button>`);
+  if (p==='usc') return box('Firma dell’Ufficiale di Stato Civile',
+    `${r.ULTIMO_ERRORE?`<div class="avviso rosso"><b>${esc(r.ULTIMO_ERRORE)}</b><br>Non si ripete la firma alla cieca: si verifica in ANSC (anche con un clic sulla card).
+       <div style="margin-top:6px"><button class="btn prim picc" data-az="verifica" ${occ}>VERIFICA IN ANSC</button></div></div>`:''}
+     <h4>Comunicazione anagrafica</h4><div class="anteprima" style="max-height:90px">Si comunica all’ufficio anagrafe la nascita di ${n.nome} (predisposta da ANSC dopo la firma).</div>
+     <div style="margin-top:6px">Data validità evento <input type="date" value="2026-11-18"></div>${cred(id)}`,
+    `<span class="nota">Dopo la firma i dati dell’atto non si modificano</span>
+     <button class="btn prim" data-az="firmaUsc" data-need="${id}" disabled ${r.ULTIMO_ERRORE?'data-blocca="1"':''}>FIRMA</button>`);
+  if (p==='attesa') return box('Atto firmato dall’Ufficiale',
+    `<div class="avviso verde">In ANSC l’atto è <b>5 FIRMATO DA USC</b>. Si salva in SIPO con <b>DEFINISCI IN SIPO</b>, in testata, anche insieme agli altri gemelli firmati.</div>`,'');
+  if (p==='definito') return box('Atto definito in SIPO',`<div class="avviso verde">Atto firmato in ANSC e definito in SIPO (ID_STATO_PRATICA 2).</div>`,'');
+  if (p==='webapp'){
+    const f=[['Numero comunale',n.num],['idAnsc della bozza',n.ida],['Caso d’uso sulla WebApp','11999999 · caso di servizio'],['Tipologia di nascita',TIP[n.tip]],
+      ['Intestatario',`${n.nome} · ${n.sesso}`],['Data e ora di nascita',`18/11/2026 ${n.ora}`],['Madre','COGNOME NOME'],['Padre','COGNOME NOME']];
+    return box('Dati per la WebApp',
+      `<div style="font-size:12px;margin-bottom:6px">Valori della pratica SIPO da riportare sulla bozza prenotata (UC specifico in SIPO: ${n.ucSpec}).</div>
+       ${f.map(([k,v])=>`<div class="campo"><label>${k}</label><div class="val">${esc(v)}</div><button class="copia" data-az="copia" data-v="${esc(v)}" title="copia">⧉</button></div>`).join('')}
+       <h4>Documenti</h4>${r.ALLEGATI.map(a=>`<div style="font-size:12px">${a.tipo} · <a href="#" data-az="scarica">scarica</a></div>`).join('')}`,
+      `<button class="btn" data-az="copiaTesto">COPIA TESTO</button><button class="btn" data-az="stampaScheda">STAMPA LA SCHEDA</button>
+       <button class="btn" data-az="apriWebapp">APRI WEBAPP</button><button class="btn prim" data-az="recupera" ${occ}>RECUPERA DA ANSC</button>`);
+  }
+  if (p==='recupero'){
+    const c=S.rec[id]||[];
+    return box('Recupero da ANSC',
+      `${c.length?`<table class="controlli"><tr><th></th><th>Controllo sull’atto letto con R005</th><th>Esito</th></tr>
+        ${c.map(([k,ok,d])=>`<tr><td style="color:${ok?'var(--verde)':'var(--rosso)'}">${ok?'✓':'✕'}</td><td>${k}</td><td>${esc(d||'')}</td></tr>`).join('')}</table>`:''}
+       ${r.COD_FASE==='RECUPERATO'?'<div class="avviso verde">Atto <b>RECUPERATO</b>: registrato nelle tabelle dell’integrazione (5 FIRMATO DA USC, COD_FASE RECUPERATO). L’atto SIPO non si riscrive. Si salva con DEFINISCI IN SIPO.</div>':''}`,
+      r.COD_FASE==='RECUPERATO'?'':`<button class="btn" data-az="tornaWebapp">DATI PER LA WEBAPP</button><button class="btn prim" data-az="recupera" ${occ}>RECUPERA DA ANSC</button>`);
+  }
+  return box('—','','');
+}
+function testoAtto(n){
+  const fr=N.filter(x=>x!==n).map(x=>`${x.ida} (${x.pos<n.pos?'precedente':'successivo'})`).join(', ');
+  return `ATTO DI NASCITA n. ${n.num}
+
+L’anno duemilaventisei, addì diciotto del mese di novembre, nella casa comunale, avanti a me, Ufficiale dello Stato Civile, è comparso COGNOME NOME, il quale mi ha dichiarato che il giorno diciotto novembre alle ore ${n.ora}, nel Policlinico, dalla sua unione con COGNOME NOME è ${n.sesso==='F'?'nata una bambina':'nato un bambino'}, ${['primo','secondo','terzo'][n.pos-1]} di un parto gemellare di tre nati [formula 36], cui è dato il nome di ${n.nome.split(' ')[1]}.
+
+Gli atti dei fratelli: ${fr}.
+
+Letto, confermato e sottoscritto.`;
+}
+
+/* ═══════════════════════════ riquadro «Come si aggiornano le card» ═══════════════════════════ */
+function come(){
+  const c=(id,k,v)=>`<td class="${S.nuovi.has(id+'.'+k)?'nuovo':''}">${esc(v===null||v===undefined?'—':v)}</td>`;
+  const haRighe = N.some(n=>DB.stato[n.idAtto]);
+  let h=`<details class="come" open><summary>Come si aggiornano le card · ciò che nella realtà non si vede</summary>
+   <p style="margin:6px 0;font-size:12px">La card non chiama ANSC: è la lettura delle tabelle dell’integrazione, che <b>solo il concentratore</b> scrive con l’esito di ogni chiamata. Ogni passo restituisce la riga aggiornata del gemello; la pagina rilegge solo a un gesto dell’operatore (apertura, clic sulla card, AGGIORNA STATO, RECUPERA DA ANSC, DEFINISCI IN SIPO). Niente polling: ciò che cambia fuori da SIPO compare alla prossima rilettura. Ogni pulsante invia il TS_UPD letto: se la riga è cambiata, il concentratore risponde «stato cambiato» senza chiamare ANSC. In giallo i valori appena scritti.</p>
+   <div class="tre"><div><h5>1 · Tabelle dell’integrazione (scritte dal concentratore)</h5>`;
+  if (!haRighe) h+=`<p style="font-size:12px;color:var(--muted)">Le righe nascono con la prenotazione, alla CONFERMA del Riepilogo Atto.</p>`;
+  else h+=`<table><tr><th>ATTO</th><th>ID_STATO · STATO</th><th>COD_FASE</th><th>ULTIMO_ERRORE</th><th>TS_UPD</th><th>firme</th><th>doc.</th><th>PRATICA</th></tr>
+    ${N.filter(n=>DB.stato[n.idAtto]).map(n=>{const id=n.idAtto, r=DB.stato[id], f=(DB.firmatari[id]||[]).filter(x=>x.TY_SOGGETTO==='DICHIARANTE');
+      return `<tr><td>${id}</td>${c(id,'STATO',r.ID_STATO+' · '+r.STATO)}${c(id,'COD_FASE',r.COD_FASE)}${c(id,'ULTIMO_ERRORE',r.ULTIMO_ERRORE?'sì':null)}${c(id,'TS_UPD',r.TS_UPD.slice(11))}
+        <td>${f.filter(x=>x.CD_STATO_FIRMA==='FIRMATA').length}/${f.length}</td><td>${(DB.allegato[id]||[]).length}</td><td>${DB.pratica[id]}</td></tr>`;}).join('')}</table>`;
+  h+=`</div><div><h5>2 · Che cosa ha letto la pagina</h5>`;
+  if (S.pagina!=='parto' || !Object.keys(V.righe).length) h+=`<p style="font-size:12px;color:var(--muted)">Le card si leggono con AVANTI, all’apertura di «Parto plurimo».</p>`;
+  else h+=`<table><tr><th>Gemello</th><th>TS_UPD letto</th><th>card</th></tr>${N.map(n=>{const v=V.righe[n.idAtto], d=DB.stato[n.idAtto];
+      const ok=v.TS_UPD===d.TS_UPD; return `<tr><td>${n.pos}</td><td>${v.TS_UPD.slice(11)}</td><td class="${ok?'':'vecchia'}">${ok?'aggiornata':'superata: si aggiorna al prossimo gesto'}</td></tr>`;}).join('')}</table>`;
+  h+=`</div><div><h5>3 · ANSC (simulato)</h5>`;
+  if (!Object.keys(ANSC).length) h+=`<p style="font-size:12px;color:var(--muted)">Gli atti esistono in ANSC dalla prenotazione (R009 /prenota/evento).</p>`;
+  else h+=`<table><tr><th>Gemello</th><th>stato in ANSC</th><th>firme</th></tr>${N.map(n=>{const a=ANSC[n.idAtto];
+      return `<tr><td>${n.pos}</td><td>${a.stato} · ${ANSC_11[a.stato]}</td><td>${Object.entries(a.firme).map(([k,v])=>k+' '+v).join(', ')||'—'}</td></tr>`;}).join('')}</table>`;
+  h+=`</div></div>
+   <h5 style="margin-top:10px">Registro delle chiamate (simulate) · ${S.log.length}</h5>
+   <div style="max-height:260px;overflow:auto"><table class="log"><tr><th>Ora</th><th>Da → A</th><th>Operazione</th><th>Dettaglio</th></tr>
+   ${S.log.map(l=>`<tr class="t-${l.tipo}"><td>${l.t}</td><td class="dir">${esc(l.da)} → ${esc(l.a)}</td><td><code>${esc(l.op)}</code></td><td>${esc(l.det)}</td></tr>`).join('')}</table></div></details>`;
+  return h;
+}
+
+/* ═══════════════════════════ disegno ═══════════════════════════ */
+function disegna(){
+  demo();
+  $('#pagina').innerHTML = (S.pagina==='riepilogo'?riepilogo():parto()) + come();
+  document.body.classList.toggle('occupato', S.occupato);
+  S.nuovi.clear();
+  aggiornaFirma();
+}
+function aggiornaFirma(){ // FIRMA si abilita con 6 cifre di OTP (senza ridisegnare)
+  document.querySelectorAll('[data-need]').forEach(b=>{
+    const o=document.querySelector(`[data-otp="${b.dataset.need}"]`);
+    const ok=o && /^\d{6}$/.test(o.value) && !S.occupato && !b.dataset.blocca && (b.dataset.az!=='firmaConf' || S.attGen[S.sel]);
+    b.disabled=!ok;
+  });
+}
+function apri(tit, testo, bottoni){
+  $('#velo').innerHTML=`<div class="velo"><div class="modale" role="dialog" aria-modal="true"><header>${tit}</header><div class="contenuto">${testo}</div>
+    <footer>${bottoni.map(([t,az,prim])=>`<button class="btn ${prim?'prim':''}" data-m="${az}">${t}</button>`).join('')}</footer></div></div>`;
+}
+const chiudi = ()=>{ $('#velo').innerHTML=''; };
+
+/* ═══════════════════════════ azioni della pagina ═══════════════════════════ */
+async function esegui(id, nome, fn){
+  if (S.occupato) return;
+  S.occupato=true; S.avviso=null; disegna();
+  const res=await C.passo(id, nome, V.righe[id].TS_UPD, fn);
+  V.righe[id]=res.riga; S.occupato=false;
+  if (res.cambiato) S.avviso={tipo:'giallo', t:`<b>Lo stato del gemello è cambiato</b> dopo l’ultima lettura (un’altra postazione o ANSC). La card è stata aggiornata: verifica a che punto è prima di ripetere.`};
+  else if (res.err) S.avviso={tipo:'rosso', t:res.err};
+  else if (res.warn) S.avviso={tipo:'giallo', t:res.warn};
+  else if (res.ok) S.avviso={tipo:'verde', t:res.ok};
+  disegna();
+}
+async function prenota(){
+  log('SIPO','numeratore','POST /api/v1/numeratore', 'anno 2026 · quantita 3 (be-ansc-numerazione-comunale)','ansc');
+  await attendi(150);
+  if (S.scen.divisione==='ko'){ log('numeratore','SIPO','errore','numeri non staccati: la prenotazione non parte','ansc'); S.numKo=true; return; }
+  log('concentratore','ANSC','R009 /prenota/evento', `numeroGemelliNatiVivi 3 · idUsecase ${S.caso===1?'11111000':'11999999'} · listaNumeriComunali ${N.map(n=>n.num).join(', ')}`,'ansc');
+  await attendi(150);
+  N.forEach(n=>{
+    ANSC[n.idAtto]={stato:1, firme:{}, intestatarioOk:true};
+    DB.stato[n.idAtto]={ID_ATTO_SIPO:n.idAtto, ID_UC_ANSC:n.ucStore, NUMERO_ATTO:n.num, ID_ANSC:n.ida, ID_STATO:1, STATO:ANSC_11[1], COD_FASE:'PRENOTATO', ULTIMO_ERRORE:null, TS_UPD:nuovoTs()};
+    ['STATO','COD_FASE','TS_UPD'].forEach(k=>S.nuovi.add(n.idAtto+'.'+k));
+  });
+  log('concentratore','Oracle','scrive ANSC_STATO_ATTO, ANSC_SOGGETTO_ATTO, ANSC_LOG_AUDIT','tre righe: 1 BOZZA, COD_FASE PRENOTATO, idAnsc e numeri · fase PRENOTAZIONE','scrive');
+  S.numKo=false;
+  const primo=N.find(n=>!statoPannello(n).completo); S.aperto=primo?primo.idAtto:null;
+}
+const AZ = {
+  async conferma(){
+    log('pagina','statocivile-be','/performAttiPlurigemellari','divisione della pratica in 3 atti (PKG_PRATICA.CREA_ATTI_NASCITA_FIGLI)','pagina');
+    N.forEach(n=>{ DB.pratica[n.idAtto]=1; });
+    S.confermata=true; await prenota(); disegna();
+  },
+  async recNumeri(){ S.scen.divisione='ok'; log('concentratore','ANSC','R005 /consultazione/ansc/evento','si legge prima che cosa esiste già: nessuna bozza','ansc'); await prenota(); disegna(); },
+  indietroMaschera(){ toast('Torna alla maschera dei gemelli, come oggi (simulato)'); },
+  apri(d){
+    const id=+d.id;
+    const cambio=()=>{ S.aperto = S.aperto===id?null:id; disegna(); };
+    const ap=S.aperto&&perId(S.aperto); if (ap && S.aperto!==id && S.bozzaToccata===S.aperto && !statoPannello(ap).firmOk){
+      apri('Modifiche non salvate', `I firmatari del gemello ${ap.pos} sono stati modificati e non salvati.`,
+        [['ANNULLA','annulla'],['NON SALVARE','nonSalvare'],['SALVA','salva',true]]);
+      M=(az)=>{ chiudi(); if (az==='annulla') return; if (az==='salva') salvaFirm(S.aperto); else scarta(S.aperto); cambio(); };
+      return;
+    }
+    if (S.aperto!==id) log('pagina','SIPO','apre il pannello', `gemello ${perId(id).pos}: UC, documenti richiesti e caricati, firmatari`,'pagina');
+    cambio();
+  },
+  carica(d){ const id=+d.id; (DB.allegato[id]=DB.allegato[id]||[]).push({tipo:d.t, file:d.t.toLowerCase().split(' ')[0]+'.pdf', CD_STATO:0, ID_ANSC_ALLEGATO:null});
+    log('pagina','SIPO','registra il documento', `${d.t} sull’atto ${id} · MATR_USR.ALLEGATO cd_stato 0 (locale)`,'scrive'); disegna(); },
+  elimina(d){ const id=+d.id; DB.allegato[id]=DB.allegato[id].filter(a=>a.tipo!==d.t);
+    log('pagina','SIPO','elimina il documento', `${d.t} · atto ${id}`,'scrive'); disegna(); },
+  salvaFirm(d){ salvaFirm(+d.id); disegna(); },
+  async avanti(){
+    S.occupato=true; disegna();
+    const righe=await C.leggiParto(true);
+    righe.forEach(r=>V.righe[r.ID_ATTO_SIPO]=r);
+    S.occupato=false; S.pagina='parto';
+    const primo=righe.find(r=>passoDi(r)!=='definito'); S.sel=(primo||righe[0]).ID_ATTO_SIPO; S.avviso=null;
+    disegna();
+  },
+  indietroRiep(){ S.pagina='riepilogo'; S.aperto=null; S.avviso=null; log('pagina','SIPO','INDIETRO','torna al Riepilogo Atto: i gemelli validati sono in sola lettura','pagina'); disegna(); },
+  async card(d){
+    const id=+d.id; if (S.occupato) return;
+    S.sel=id; S.avviso=null; S.occupato=true; disegna();
+    V.righe[id]=await C.leggiGemello(id); S.occupato=false; disegna();
+  },
+  valida(){ const id=S.sel, n=perId(id);
+    esegui(id,'valida (R001 + R009)', async ()=>{
+      for (const a of DB.allegato[id]) if (a.CD_STATO===0){
+        log('concentratore','ANSC','R001 /allegato', `${a.tipo} → attesa della scansione · 3 Inserito`,'ansc');
+        a.CD_STATO=3; a.ID_ANSC_ALLEGATO='AL'+Math.floor(Math.random()*1e6);
+        log('concentratore','Oracle','scrive MATR_USR.ALLEGATO', `${a.tipo}: CD_STATO 3, ID_ANSC_ALLEGATO`,'scrive');
+      }
+      log('concentratore','ANSC','R009 /validazione/evento', `idAnsc ${n.ida} · idUsecase ${n.ucSpec} · composizioneCompleta (testo SIPO)`,'ansc');
+      await attendi(250);
+      if (S.scen.valida==='err'){ C.scrivi(id,{ULTIMO_ERRORE:'R009 400001: evento.datiDiNascita.oraNascita non valorizzato'},'VALIDAZIONE');
+        return {err:'<b>ANSC ha rifiutato la validazione.</b> Correggere i dati della pratica e ripetere VALIDA.'}; }
+      ANSC[id].stato=2; C.scrivi(id,{ID_STATO:2,COD_FASE:'VALIDATO',ULTIMO_ERRORE:null},'VALIDAZIONE');
+      return {ok:'Atto validato in ANSC: <b>2 CONFERMATO</b>. La card è aggiornata dalla risposta, senza altre letture.'};
+    });
+  },
+  email(d){ const id=S.sel, ruolo=d.r;
+    esegui(id,'richiestaFirmaDichiarante (R012)', async ()=>{
+      log('concentratore','ANSC','R012 /firmadichiarante/invio-email', `${ruolo} · emailDichiarante`,'ansc'); await attendi(150);
+      ANSC[id].firme[ruolo]='inviata';
+      const f=DB.firmatari[id].find(x=>x.ruolo===ruolo); f.CD_STATO_FIRMA='INVIATA'; f.TY_FIRMA='R012'; f.ID_PRESA_VISIONE='PV'+Math.floor(Math.random()*1e5);
+      C.tocca(id,'FIRMATARI (CD_STATO_FIRMA INVIATA, ID_PRESA_VISIONE)');
+      return {ok:`Richiesta inviata al ${ruolo.toLowerCase()}. La firma avviene fuori da SIPO: si vede con AGGIORNA STATO.`};
+    });
+  },
+  modulo(){ toast('Stampa del modulo per la firma su carta (simulata)'); },
+  caricaFirmato(){ const id=S.sel;
+    esegui(id,'caricaFirmeDichiaranti (R006)', async ()=>{
+      const fs=DB.firmatari[id].filter(f=>f.TY_SOGGETTO==='DICHIARANTE'&&S.modo[id+f.ruolo]==='carta'&&f.CD_STATO_FIRMA!=='FIRMATA');
+      log('concentratore','ANSC','R006 /firmadichiarante/upload', `un file · listaFirmatari ${fs.map(f=>f.ruolo).join(', ')}`,'ansc'); await attendi(150);
+      fs.forEach(f=>{ f.CD_STATO_FIRMA='FIRMATA'; f.TY_FIRMA='R006'; ANSC[id].firme[f.ruolo]='firmata'; });
+      anscFirme(id); C.tocca(id,'FIRMATARI (CD_STATO_FIRMA FIRMATA, TY_FIRMA R006)');
+      return {ok:'Firme su carta caricate.'};
+    });
+  },
+  aggiorna(){ const id=S.sel;
+    esegui(id,'statoFirmeDichiaranti (R012)', async ()=>{
+      log('concentratore','ANSC','R012 /firmadichiarante/pooling-statoatto', `atto ${id}`,'ansc'); await attendi(150);
+      const nuove=DB.firmatari[id].filter(f=>f.CD_STATO_FIRMA==='INVIATA' && ANSC[id].firme[f.ruolo]==='firmata');
+      if (!nuove.length) return {warn:'Nessuna firma nuova: il dichiarante non ha ancora firmato dall’email.'};
+      nuove.forEach(f=>f.CD_STATO_FIRMA='FIRMATA'); C.tocca(id,'FIRMATARI (CD_STATO_FIRMA FIRMATA)');
+      return {ok:`Firma raccolta: ${nuove.map(f=>f.ruolo).join(', ')}.`};
+    });
+  },
+  continua(){ const id=S.sel;
+    esegui(id,'continua (R005)', async ()=>{
+      log('concentratore','ANSC','R005 /consultazione/ansc/evento', `idAnsc ${perId(id).ida} → ${ANSC_11[ANSC[id].stato]}`,'ansc'); await attendi(120);
+      if (ANSC[id].stato!==4) return {warn:'In ANSC le firme dei dichiaranti non risultano ancora complete.'};
+      C.scrivi(id,{ID_STATO:4,COD_FASE:'FIRMATO_DICHIARANTE'},'FIRMA_DICHIARANTE');
+      return {ok:'Firme dei dichiaranti complete: <b>4 FIRMATO DAL DICHIARANTE</b>.'};
+    });
+  },
+  genera(){ S.attGen[S.sel]=true; log('pagina','concentratore','anteprimaAttestazione (R010)','lettura: nessuna scrittura','ansc'); disegna(); },
+  firmaConf(){ const id=S.sel;
+    esegui(id,'firmaConformita (R007)', async ()=>{
+      log('concentratore','ANSC','R007 /attestazione/firma', 'allegati con flagAttConformita · parametriFirma (OTP)','ansc'); await attendi(200);
+      ANSC[id].stato=11; C.scrivi(id,{ID_STATO:11,COD_FASE:'FIRMATO_CONFORMITA'},'FIRMA_CONFORMITA');
+      return {ok:'Attestazione firmata: <b>11 FIRMATO PER CONFORMITÀ</b>.'};
+    });
+  },
+  firmaUsc(){
+    apri('Attenzione!','Si sta per firmare l’atto. Dopo la firma i dati non si potranno modificare. Proseguire?',[['NO','no'],['SÌ','si',true]]);
+    M=(az)=>{ chiudi(); if (az!=='si') return; const id=S.sel;
+      esegui(id,'firmaUsc (R007)', async ()=>{
+        log('concentratore','ANSC','R007 /firma_usc', 'parametriFirma (OTP)','ansc'); await attendi(250);
+        ANSC[id].stato=5;
+        if (S.scen.firmaUsc==='incerto'){
+          log('ANSC','concentratore','timeout','nessuna risposta: l’esito è incerto','ansc');
+          C.scrivi(id,{ULTIMO_ERRORE:'Firma dell’USC: esito incerto (timeout di R007)'},'FIRMA_USC'); DB.stato[id]._incerto=true;
+          return {err:'<b>Esito della firma incerto.</b> Verificare in ANSC prima di ripetere.'};
+        }
+        C.scrivi(id,{ID_STATO:5,COD_FASE:'FIRMATO',ULTIMO_ERRORE:null},'FIRMA_USC');
+        return {ok:'Atto firmato: <b>5 FIRMATO DA USC</b>. Si salva in SIPO con DEFINISCI IN SIPO.'};
+      });
+    };
+  },
+  async verifica(){ await AZ.card({id:S.sel}); if (V.righe[S.sel].ID_STATO===5) { S.avviso={tipo:'verde',t:'In ANSC l’atto risulta <b>5 FIRMATO DA USC</b>: lo store è stato riallineato (RICONCILIAZIONE).'}; disegna(); } },
+  copia(d){ copia(d.v); }, copiaTesto(){ copia(testoAtto(perId(S.sel)),'testo dell’atto'); },
+  stampaScheda(){ toast('Stampa della scheda (simulata)'); }, scarica(){ toast('Scaricamento del documento (simulato)'); },
+  apriWebapp(){ log('pagina','WebApp ANSC','apre la WebApp','sulla bozza prenotata (collegamento esterno)','esterno'); toast('La WebApp si apre in un’altra scheda (simulato): usa la barra gialla per simulare la firma'); disegna(); },
+  tornaWebapp(){ delete S.rec[S.sel]; S.avviso=null; disegna(); },
+  recupera(){ const id=S.sel, n=perId(id);
+    esegui(id,'recuperaDaAnsc (R005)', async ()=>{
+      const a=ANSC[id];
+      log('concentratore','ANSC','R005 /consultazione/ansc/evento', `per idAnsc ${n.ida} → ${a.stato} ${ANSC_11[a.stato]}`,'ansc'); await attendi(150);
+      S.rec[id]=[['Numero comunale contenuto nell’idAnsc',true,n.num],['Atto firmato dall’USC',a.stato===5,ANSC_11[a.stato]],
+        ['Intestatario uguale a quello di SIPO',a.intestatarioOk,a.intestatarioOk?n.nome:'diverso'],['Tipologia di nascita',true,TIP[n.tip]]];
+      if (a.stato!==5) return {warn:'<b>NON FIRMATO</b>: in ANSC l’atto non è ancora firmato dall’USC. Nessuna scrittura: completare sulla WebApp e ripetere.'};
+      if (!a.intestatarioOk){ C.scrivi(id,{ULTIMO_ERRORE:'Recupero: intestatario in ANSC diverso da SIPO'},'RECUPERO'); return {err:'<b>INCOERENTE</b>: l’atto in ANSC non corrisponde al gemello. Nessun dato di SIPO è stato modificato.'}; }
+      C.scrivi(id,{ID_STATO:5,COD_FASE:'RECUPERATO',ULTIMO_ERRORE:null},'RECUPERO');
+      return {ok:'<b>RECUPERATO</b>.'};
+    });
+  },
+  definisci(){
+    const r=N.map(n=>V.righe[n.idAtto]), firm=r.filter(x=>x.ID_STATO===5&&x.ID_STATO_PRATICA===1);
+    const tutti = r.every(x=>x.ID_STATO===5);
+    const fai=async ()=>{ S.occupato=true; disegna();
+      for (const x of firm){ log('pagina','statocivile-be','/finalizzaAtto', `atto ${x.ID_ATTO_SIPO}: PDF di SIPO, ANPR, MATR_USR.ATTO.ID_STATO_PRATICA 2`,'pagina');
+        await attendi(150); DB.pratica[x.ID_ATTO_SIPO]=2; log('statocivile-be','Oracle','scrive MATR_USR.ATTO', `atto ${x.ID_ATTO_SIPO}: ID_STATO_PRATICA 2 DEFINITO`,'scrive'); }
+      const righe=await C.leggiParto(false); righe.forEach(x=>V.righe[x.ID_ATTO_SIPO]=x);
+      S.occupato=false; S.avviso={tipo:'verde',t:`Definiti in SIPO: ${firm.length} atti.`}; disegna(); };
+    if (tutti) return fai();
+    apri('Non tutti i gemelli sono firmati',`Sono firmati dall’USC ${firm.length} gemelli su ${N.length}. Si definiscono in SIPO solo quelli firmati; gli altri restano in lavorazione e si definiranno dopo.`,
+      [['ANNULLA','no'],['DEFINISCI I FIRMATI','si',true]]);
+    M=(az)=>{ chiudi(); if (az==='si') fai(); };
+  },
+  cancella(){
+    apri('Cancella pratica','Le bozze in ANSC vengono cancellate (R011), i numeri comunali scartati e la pratica cancellata in SIPO. Proseguire?',[['ANNULLA','no'],['CANCELLA LA PRATICA','si',true]]);
+    M=async (az)=>{ chiudi(); if (az!=='si') return; S.occupato=true; disegna();
+      for (const n of N){ log('concentratore','ANSC','R011 /evento/elimina', `idAnsc ${n.ida}`,'ansc'); await attendi(80); ANSC[n.idAtto].stato=9; C.scrivi(n.idAtto,{ID_STATO:9,COD_FASE:'CANCELLATO',ULTIMO_ERRORE:null},'CANCELLAZIONE'); }
+      log('SIPO','numeratore','PUT /api/v1/numerazione/scarta', N.map(n=>n.num).join(', '),'ansc');
+      N.forEach(n=>DB.pratica[n.idAtto]=5);
+      const righe=await C.leggiParto(false); righe.forEach(x=>V.righe[x.ID_ATTO_SIPO]=x); S.cancellata=true; S.occupato=false; disegna(); };
+  }
+};
+let M=null;
+function salvaFirm(id){
+  const b=[...S.bozza[id]];
+  DB.firmatari[id]=[{TY_SOGGETTO:'UFFICIALE', ruolo:'Ufficiale', CD_STATO_FIRMA:'DA_FIRMARE'}]
+    .concat(b.map(r=>({TY_SOGGETTO:'DICHIARANTE', ruolo:r, CD_STATO_FIRMA:'DA_FIRMARE', TY_FIRMA:null, ID_PRESA_VISIONE:null})));
+  S.bozzaToccata=null;
+  log('pagina','SIPO','SALVA FIRMATARI', `atto ${id}: ufficiale + ${b.join(', ')||'nessun dichiarante'} · ANSC_USR.FIRMATARI, CD_STATO_FIRMA da firmare`,'scrive');
+}
+function scarta(id){ const s=DB.firmatari[id]; S.bozza[id]=new Set(s?s.filter(f=>f.TY_SOGGETTO==='DICHIARANTE').map(f=>f.ruolo):perId(id).dichDefault); S.bozzaToccata=null; }
+
+/* ═══════════════════════════ eventi ═══════════════════════════ */
+document.addEventListener('click', e=>{
+  const m=e.target.closest('[data-m]'); if (m){ if (M) M(m.dataset.m); return; }
+  const ev=e.target.closest('[data-ev]'); if (ev && !ev.disabled){ EV[ev.dataset.ev](); disegna(); return; }
+  if (e.target.id==='riparti'){ inizia(S.caso); disegna(); return; }
+  const b=e.target.closest('[data-az]'); if (!b || b.disabled) return;
+  if (b.tagName==='A') e.preventDefault();
+  if (b.dataset.az==='card' && e.target.closest('button')) return;
+  AZ[b.dataset.az](b.dataset);
+});
+document.addEventListener('change', e=>{
+  const t=e.target;
+  if (t.id==='caso'){ inizia(+t.value); disegna(); return; }
+  if (t.dataset.scen){ S.scen[t.dataset.scen]=t.value; disegna(); return; }
+  if (t.dataset.firm){ const id=+t.dataset.id; t.checked?S.bozza[id].add(t.dataset.firm):S.bozza[id].delete(t.dataset.firm); S.bozzaToccata=id; disegna(); return; }
+  if (t.dataset.modo){ const [id,r,m]=t.dataset.modo.split('|'); S.modo[id+r]=m; disegna(); return; }
+  if (t.dataset.incl){ const [id,tp]=t.dataset.incl.split('|'); S.incl[id+tp]=t.checked; }
+});
+document.addEventListener('input', e=>{ if (e.target.dataset.otp) aggiornaFirma(); });
+
+inizia(1); disegna();
+</script>
+</body>
+</html>
